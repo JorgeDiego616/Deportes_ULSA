@@ -1,11 +1,17 @@
 package com.ulsa.deportes.ui.academics.network
 
+import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
+import com.ulsa.deportes.ui.academics.model.AssignCareerResponse
 import com.ulsa.deportes.ui.academics.model.Schedule
+import com.ulsa.deportes.ui.academics.model.Student
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PUT
+import retrofit2.http.Path
 import retrofit2.http.Query
 
-/** Las llamadas de la parte académica. Por ahora solo el horario; las demás van en sus etapas. */
+/** Las llamadas de la parte académica. Por ahora horario y alumnos; los planes van en su etapa. */
 interface AcademicApi {
     // Si careerId es null, Retrofit no lo manda y el servidor usa la carrera del alumno.
     // Sin periodo, el servidor elige el que está en curso o el siguiente.
@@ -14,4 +20,11 @@ interface AcademicApi {
 
     @GET("careers")
     suspend fun getCareers(): List<Career>
+
+    // Alumnos: solo ADMIN y COORDINADOR con permiso académico.
+    @GET("students")
+    suspend fun getStudents(): List<Student>
+
+    @PUT("students/{id}/career")
+    suspend fun assignCareer(@Path("id") userId: String, @Body request: AssignCareerRequest): AssignCareerResponse
 }

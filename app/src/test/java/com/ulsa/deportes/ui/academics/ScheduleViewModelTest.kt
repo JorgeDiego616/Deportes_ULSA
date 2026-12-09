@@ -2,10 +2,13 @@ package com.ulsa.deportes.ui.academics
 
 import com.google.gson.Gson
 import com.ulsa.deportes.R
+import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
+import com.ulsa.deportes.ui.academics.model.AssignCareerResponse
 import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.ScheduleClass
 import com.ulsa.deportes.ui.academics.model.ScheduleDay
+import com.ulsa.deportes.ui.academics.model.Student
 import com.ulsa.deportes.ui.academics.network.AcademicApi
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsViewModel
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
@@ -43,6 +46,12 @@ class ScheduleViewModelTest {
         }
 
         override suspend fun getCareers() = careers
+
+        // Los alumnos no se usan en estas pruebas; están en StudentsViewModelTest.
+        override suspend fun getStudents(): List<Student> = emptyList()
+
+        override suspend fun assignCareer(userId: String, request: AssignCareerRequest) =
+            AssignCareerResponse(userId, request.careerId, "")
     }
 
     private companion object {
@@ -72,6 +81,8 @@ class ScheduleViewModelTest {
 
         assertNull(api.askedCareer)
         assertEquals("Software Engineering", viewModel.state.value.schedule?.career?.name)
+        // No le doy la lista de carreras, así no puede ver otras.
+        assertTrue(viewModel.state.value.careers.isEmpty())
     }
 
     @Test
@@ -104,7 +115,7 @@ class ScheduleViewModelTest {
         viewModel.openSchedule(isStudent = true)
 
         assertEquals("You don't have a career assigned yet.", viewModel.state.value.error)
-        assertEquals(2, viewModel.state.value.careers.size) // aun así puede elegir otra carrera
+        assertTrue(viewModel.state.value.careers.isEmpty()) // y no puede elegir otra carrera
     }
 
     @Test

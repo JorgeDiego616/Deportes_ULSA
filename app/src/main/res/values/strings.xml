@@ -163,6 +163,13 @@
     <string name="schedule_period">Period %1$s</string>
     <string name="schedule_empty">There are no classes yet for this career.</string>
 
+    <!-- Textos de la pantalla Students (asignar carrera) -->
+    <string name="profile_students">Students</string>
+    <string name="students_title">Students</string>
+    <string name="students_without_career">Without career</string>
+    <string name="students_no_career">No career</string>
+    <string name="students_empty">No students found.</string>
+
     <!-- Textos de la pantalla Users (roles y permisos) -->
     <string name="profile_users">Users</string>
     <string name="users_title">Users</string>

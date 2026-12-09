@@ -113,15 +113,21 @@ fun ScheduleView(onBack: () -> Unit = {}, onSessionExpired: () -> Unit = {}) {
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Todos pueden ver el horario de otra carrera.
-            OptionField(
-                label = stringResource(R.string.schedule_career),
-                value = state.schedule?.career?.name.orEmpty(),
-                options = state.careers.map { it.name },
-                onPick = { name ->
-                    state.careers.firstOrNull { it.name == name }?.let { viewModel.loadSchedule(it.careerId) }
+            // El alumno solo ve su carrera, sin poder cambiarla. Los demás eligen cuál ver.
+            if (isStudent) {
+                state.schedule?.let {
+                    Text(it.career.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
-            )
+            } else {
+                OptionField(
+                    label = stringResource(R.string.schedule_career),
+                    value = state.schedule?.career?.name.orEmpty(),
+                    options = state.careers.map { it.name },
+                    onPick = { name ->
+                        state.careers.firstOrNull { it.name == name }?.let { viewModel.loadSchedule(it.careerId) }
+                    }
+                )
+            }
 
             if (state.isLoading) {
                 LinearProgressIndicator(color = Blue, modifier = Modifier.fillMaxWidth())

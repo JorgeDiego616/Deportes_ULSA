@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import com.ulsa.deportes.R
+import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
 import com.ulsa.deportes.ui.academics.model.Schedule
+import com.ulsa.deportes.ui.academics.model.Student
 import com.ulsa.deportes.ui.academics.network.AcademicApi
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.ApiErrorResponse
@@ -21,13 +23,14 @@ import java.io.IOException
 data class AcademicsUiState(
     val schedule: Schedule? = null,
     val careers: List<Career> = emptyList(),
+    val students: List<Student> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null, // el mensaje que me manda el servidor
     @StringRes val errorRes: Int? = null, // uno mío, cuando el servidor no manda nada
     val sessionExpired: Boolean = false
 )
 
-/** Estado de la parte académica. Por ahora solo el horario; alumnos y planes van en sus etapas. */
+/** Estado de la parte académica. Por ahora horario y alumnos; los planes van en su etapa. */
 class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
 
     private val _state = MutableStateFlow(AcademicsUiState())
@@ -35,11 +38,17 @@ class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
 
     // ---- Horario ----
 
-    // El alumno abre directo el de su carrera. Los demás no tienen carrera, así que abro la primera.
+    // El alumno solo ve el de su carrera: no mando carrera y el servidor usa la suya.
+    // A él ni le pido la lista de carreras, porque no puede elegir otra.
+    // Los demás no tienen carrera, así que les abro la primera y pueden cambiarla.
     fun openSchedule(isStudent: Boolean) = execute {
-        val careers = api.getCareers().sortedBy { it.name.lowercase() }
-        _state.update { it.copy(careers = careers) }
-        val careerId = if (isStudent) null else careers.firstOrNull()?.careerId ?: return@execute
+        val careerId = if (isStudent) {
+            null
+        } else {
+            val careers = api.getCareers().sortedBy { it.name.lowercase() }
+            _state.update { it.copy(careers = careers) }
+            careers.firstOrNull()?.careerId ?: return@execute
+        }
         val schedule = api.getSchedule(careerId)
         _state.update { it.copy(schedule = schedule) }
     }
@@ -47,6 +56,25 @@ class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
     fun loadSchedule(careerId: String) = execute {
         val schedule = api.getSchedule(careerId)
         _state.update { it.copy(schedule = schedule) }
+    }
+
+    // ---- Alumnos ----
+
+    // Pido las carreras también, para la lista del cuadro donde se elige.
+    fun openStudents() = execute {
+        val careers = api.getCareers().sortedBy { it.name.lowercase() }
+        val students = api.getStudents()
+        _state.update { it.copy(careers = careers, students = students) }
+    }
+
+    fun assignCareer(userId: String, careerId: String, onSuccess: () -> Unit) = execute(onSuccess) {
+        val result = api.assignCareer(userId, AssignCareerRequest(careerId))
+        // Solo cambio a ese alumno, sin volver a pedir toda la lista.
+        _state.update { state ->
+            state.copy(students = state.students.map {
+                if (it.userId == userId) it.copy(careerId = result.careerId, career = result.career) else it
+            })
+        }
     }
 
     fun clearError() {

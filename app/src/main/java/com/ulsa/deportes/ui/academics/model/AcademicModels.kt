@@ -4,7 +4,28 @@ import com.google.gson.annotations.SerializedName
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
 import java.time.DayOfWeek
 
-// Por ahora solo lo del horario. Alumnos y planes los agrego en sus etapas.
+// Por ahora el horario y los alumnos. Los planes los agrego en su etapa.
+
+// ---- Alumnos ----
+
+/** Un alumno. user_id es el id de la cuenta y student_id la matrícula. Sin carrera, los dos últimos son null. */
+data class Student(
+    @SerializedName("user_id") val userId: String,
+    @SerializedName("student_id") val studentId: String,
+    val name: String,
+    @SerializedName("career_id") val careerId: String?,
+    val career: String?
+)
+
+data class AssignCareerRequest(@SerializedName("career_id") val careerId: String)
+
+data class AssignCareerResponse(
+    @SerializedName("user_id") val userId: String,
+    @SerializedName("career_id") val careerId: String,
+    val career: String
+)
+
+// ---- Horario ----
 
 /** Un periodo escolar, por ejemplo "2027-1". Las fechas vienen como "2027-01-15". */
 data class Period(
