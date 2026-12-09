@@ -148,7 +148,7 @@ fun TeamsAdminView(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(team.name, fontWeight = FontWeight.Bold, color = Color(0xFF1A1A1A))
                             Text(
-                                "${team.sport} · ${categoryName(team.category)}",
+                                "${team.sport} · ${teamCategoryName(team.category)}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Gray
                             )
@@ -271,7 +271,7 @@ private fun TeamFormDialog(
                     onExpandedChange = { categoryExpanded = it }
                 ) {
                     OutlinedTextField(
-                        value = categoryName(category),
+                        value = teamCategoryName(category),
                         onValueChange = {},
                         readOnly = true,
                         label = { Text(stringResource(R.string.teams_admin_category)) },
@@ -286,7 +286,7 @@ private fun TeamFormDialog(
                     ) {
                         TeamCategory.values().forEach { option ->
                             DropdownMenuItem(
-                                text = { Text(categoryName(option)) },
+                                text = { Text(teamCategoryName(option)) },
                                 onClick = {
                                     category = option
                                     categoryExpanded = false
@@ -385,8 +385,9 @@ private fun TeamFormDialog(
     )
 }
 
+// La dejo pública porque también la uso en el detalle del equipo.
 @Composable
-private fun categoryName(category: TeamCategory): String = stringResource(
+fun teamCategoryName(category: TeamCategory): String = stringResource(
     when (category) {
         TeamCategory.MEN -> R.string.teams_category_men
         TeamCategory.WOMEN -> R.string.teams_category_women

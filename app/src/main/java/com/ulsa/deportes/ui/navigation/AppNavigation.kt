@@ -57,6 +57,7 @@ import com.ulsa.deportes.ui.qrSection.qrHome.view.RegistrationScreenView
 import com.ulsa.deportes.ui.qrSection.qrScan.view.ScanScreenView
 import com.ulsa.deportes.ui.details.view.*
 import com.ulsa.deportes.ui.teamsSection.APIRequest.view.ApiRequestView
+import com.ulsa.deportes.ui.teamsSection.enrollment.view.TeamEnrollmentView
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.view.TeamsAdminView
 import com.ulsa.deportes.ui.teamsSection.teamsHome.view.teamsHomeView
 
@@ -244,8 +245,9 @@ private fun TabsScaffold(
         ) {
             composable(AppRoute.TeamsSection.route) {
                 teamsHomeView(
-                    onNavigateToTeam = { teamName ->
-                        navController.navigate("team_detail/${Uri.encode(teamName)}")
+                    // Ahora mando el id del equipo, porque el detalle lo pide al servidor.
+                    onNavigateToTeam = { teamId ->
+                        navController.navigate("team_enrollment/${Uri.encode(teamId)}")
                     },
                     onManageTeams = { navController.navigate(TEAMS_ADMIN_ROUTE) },
                     onNavigateToFirstApi = onNavigateToFirstApi
@@ -340,11 +342,16 @@ private fun TabsScaffold(
             ) {
                 EventDetailView(onBack = { navController.popBackStack() })
             }
+            // Antes abría estadísticas de partidos de prueba; ahora el detalle con lo que manda el servidor.
             composable(
-                route = "team_detail/{name}",
-                arguments = listOf(navArgument("name") { type = NavType.StringType })
-            ) {
-                TeamDetailView(onBack = { navController.popBackStack() })
+                route = "team_enrollment/{teamId}",
+                arguments = listOf(navArgument("teamId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                TeamEnrollmentView(
+                    teamId = backStackEntry.arguments?.getString("teamId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onSessionExpired = onLogout
+                )
             }
         }
     }

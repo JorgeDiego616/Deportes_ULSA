@@ -50,6 +50,9 @@ import com.ulsa.deportes.ui.components.SportCard
 import com.ulsa.deportes.ui.components.SportHeader
 import com.ulsa.deportes.ui.teamsSection.APIRequest.model.Team
 import com.ulsa.deportes.ui.teamsSection.APIRequest.viewmodel.APIRequestViewModel
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamStatus
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.view.teamCategoryName
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -176,7 +179,10 @@ fun TeamCard(team: Team, onClick: () -> Unit = {}) {
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        text = team.sport.uppercase(),
+                        // Le agregué la categoría que manda el servidor (Men, Women o Mixed).
+                        text = listOfNotNull(team.sport, team.category?.let { teamCategoryName(it) })
+                            .joinToString(" · ")
+                            .uppercase(),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -208,6 +214,20 @@ fun TeamCard(team: Team, onClick: () -> Unit = {}) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium
+                    )
+                }
+
+                // Si hay lugares o está lleno, y si yo ya estoy inscrito.
+                team.status?.let { status ->
+                    val available = status == TeamStatus.AVAILABLE
+                    Text(
+                        text = listOfNotNull(
+                            stringResource(if (available) R.string.team_spots_available else R.string.team_full),
+                            if (team.alreadyEnrolled) stringResource(R.string.team_enrolled_badge) else null
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (available) Color(0xFF1F7A4D) else Color(0xFFD32F2F),
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
