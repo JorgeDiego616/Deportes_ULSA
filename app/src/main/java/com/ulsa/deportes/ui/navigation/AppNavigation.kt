@@ -169,7 +169,10 @@ fun AppNavigation() {
         }
 
         composable("tabs") {
-            val logoutViewModel: LogoutViewModel = viewModel()
+            // Le paso el mismo authRepository del login para que pueda cerrar mi sesión en el servidor.
+            val logoutViewModel: LogoutViewModel = viewModel(
+                factory = LogoutViewModel.Factory(application, authRepository)
+            )
             TabsScaffold(
                 onLogout = {
                     logoutViewModel.logout {

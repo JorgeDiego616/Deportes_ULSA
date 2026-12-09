@@ -39,7 +39,9 @@
     <string name="register_title">CREATE ACCOUNT</string>
     <string name="register_subtitle">Sign up to access the sports community</string>
     <string name="register_matricula_label">Student ID</string>
-    <string name="register_name_label">Full name</string>
+    <!-- Separé el nombre y el apellido porque el backend los pide por separado -->
+    <string name="register_name_label">First name</string>
+    <string name="register_last_name_label">Last name</string>
     <string name="register_email_label">Email</string>
     <string name="register_password_label">Password</string>
     <string name="register_show_password">Show password</string>
@@ -49,7 +51,8 @@
     <string name="register_have_account">Already have an account? </string>
     <string name="register_login_link">Log in</string>
     <string name="register_error_matricula_required">Student ID is required</string>
-    <string name="register_error_name_required">Name is required</string>
+    <string name="register_error_name_required">First name is required</string>
+    <string name="register_error_last_name_required">Last name is required</string>
     <string name="register_error_email_required">Email is required</string>
     <string name="register_error_email_invalid">Email format is invalid</string>
     <string name="register_error_password_required">Password is required</string>

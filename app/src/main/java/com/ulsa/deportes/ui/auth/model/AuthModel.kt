@@ -2,7 +2,7 @@ package com.ulsa.deportes.ui.auth.model
 
 /**
  * Datos que viajan hacia y desde la API de autenticación (GraphQL vía el Gateway
- * de Apollo Federation · servicio "seguridad" · http://10.0.2.2:4000/ en el emulador).
+ * de Apollo Federation · servicio "seguridad" · la URL está en ApiConfig).
  *
  * A diferencia de una API REST, aquí NO hay un endpoint por acción: todo se manda
  * como un único POST con un "sobre" GraphQL ([GraphQLRequest]), y el servidor
@@ -29,9 +29,16 @@ data class GraphQLResponse<T>(
     val errors: List<GraphQLError>?
 )
 
-/** Un error de GraphQL (ej. "Credenciales inválidas."). */
+/** Un error de GraphQL (ej. "Invalid email or password."). */
 data class GraphQLError(
-    val message: String
+    val message: String,
+    val extensions: GraphQLErrorExtensions? = null
+)
+
+// Aquí leo los datos extra del error: field me dice en qué casilla del formulario va el mensaje.
+data class GraphQLErrorExtensions(
+    val code: String? = null,
+    val field: String? = null
 )
 
 // ---------------------------------------------------------------------------
@@ -71,6 +78,7 @@ data class UserDto(
     val id: String,
     val matricula: String,
     val nombre: String,
+    val apellido: String? = null, // lo dejo opcional porque las cuentas viejas no lo tienen
     val email: String,
     val rol: String,
     val activo: Boolean
@@ -80,10 +88,11 @@ data class UserDto(
 // Específico de la operación "registrarUsuario"
 // ---------------------------------------------------------------------------
 
-/** Lo que pide la mutation `registrarUsuario(matricula, nombre, email, password)`. */
+/** Lo que pide la mutation `registrarUsuario(matricula, nombre, apellido, email, password)`. */
 data class RegisterVariables(
     val matricula: String,
     val nombre: String,
+    val apellido: String, // el backend ya lo pide obligatorio
     val email: String,
     val password: String
 )
