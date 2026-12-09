@@ -156,6 +156,26 @@
     <string name="teams_header">Representative Teams</string>
     <string name="teams_header_subtitle">ULSA sports delegations and teams</string>
     <string name="teams_coach">Coach: %1$s</string>
+    <!-- Textos de mi pantalla para manejar equipos -->
+    <string name="teams_admin_title">Manage teams</string>
+    <string name="teams_admin_new">New team</string>
+    <string name="teams_admin_edit">Edit team</string>
+    <string name="teams_admin_empty">There are no teams yet. Press + to create one.</string>
+    <string name="teams_admin_name">Team name</string>
+    <string name="teams_admin_sport">Sport</string>
+    <string name="teams_admin_category">Category</string>
+    <string name="teams_admin_coach">Coach</string>
+    <string name="teams_admin_no_coach">No coach</string>
+    <string name="teams_admin_no_coaches">There are no registered coaches yet.</string>
+    <string name="teams_admin_photo">Photo link https:// (optional)</string>
+    <string name="teams_admin_save">Save</string>
+    <string name="teams_admin_delete_title">Delete team?</string>
+    <string name="teams_admin_delete_message">Delete %1$s? Its practices and enrollments will also be deleted. This can\'t be undone.</string>
+    <string name="teams_admin_no_permission">You don\'t have permission to manage teams.</string>
+    <string name="teams_admin_server_error">Server error. Please try again later.</string>
+    <string name="teams_category_men">Men</string>
+    <string name="teams_category_women">Women</string>
+    <string name="teams_category_mixed">Mixed</string>
     <string name="teams_info_placeholder">Team Information</string>
 
     <!-- Profile -->
