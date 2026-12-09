@@ -181,6 +181,14 @@
     <string name="plans_empty">There are no academic plans yet.</string>
     <string name="plans_period_careers">%1$s · %2$s</string>
     <string name="plans_no_subjects">This plan has no subjects yet.</string>
+    <string name="plans_new">New plan</string>
+    <string name="plans_edit">Edit plan</string>
+    <string name="plans_name">Plan name</string>
+    <string name="plans_name_hint">From 3 to 80 characters</string>
+    <string name="plans_period">Period</string>
+    <string name="plans_period_fixed">Period: %1$s (it can\'t be changed)</string>
+    <string name="plans_careers">Careers</string>
+    <string name="plans_delete_message">Delete %1$s? Its subjects and class times will also be deleted. This can\'t be undone.</string>
     <string name="periods_title">Periods</string>
     <string name="periods_new">New period</string>
     <string name="periods_edit">Edit period</string>

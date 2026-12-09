@@ -3,9 +3,11 @@ package com.ulsa.deportes.ui.academics.network
 import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
 import com.ulsa.deportes.ui.academics.model.AssignCareerResponse
 import com.ulsa.deportes.ui.academics.model.DeletePeriodResponse
+import com.ulsa.deportes.ui.academics.model.DeletePlanResponse
 import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
+import com.ulsa.deportes.ui.academics.model.PlanRequest
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.Student
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
@@ -51,4 +53,14 @@ interface AcademicApi {
     // Planes, cada uno con sus materias y clases.
     @GET("plans")
     suspend fun getPlans(): List<Plan>
+
+    @POST("plans")
+    suspend fun createPlan(@Body request: PlanRequest): Plan
+
+    @PUT("plans/{id}")
+    suspend fun updatePlan(@Path("id") id: String, @Body request: PlanRequest): Plan
+
+    // Borra también sus materias y clases.
+    @DELETE("plans/{id}")
+    suspend fun deletePlan(@Path("id") id: String): DeletePlanResponse
 }

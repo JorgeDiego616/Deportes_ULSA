@@ -65,6 +65,15 @@ data class PlanSubject(
     val classes: List<ClassTime>
 )
 
+// Lo que mando al crear o editar un plan. Al editar, el servidor ignora el periodo.
+data class PlanRequest(
+    val name: String,
+    @SerializedName("period_id") val periodId: String,
+    @SerializedName("career_ids") val careerIds: List<String>
+)
+
+data class DeletePlanResponse(@SerializedName("plan_id") val planId: String, val deleted: Boolean)
+
 data class Plan(
     @SerializedName("plan_id") val planId: String,
     val name: String,

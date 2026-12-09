@@ -10,6 +10,7 @@ import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
 import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
+import com.ulsa.deportes.ui.academics.model.PlanRequest
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.Student
 import com.ulsa.deportes.ui.academics.network.AcademicApi
@@ -84,10 +85,22 @@ class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
 
     // ---- Planes y periodos ----
 
+    // Las carreras también, para elegirlas en el formulario del plan.
     fun openPlans() = execute {
         val plans = api.getPlans().sortedBy { it.name.lowercase() }
         val periods = api.getPeriods()
-        _state.update { it.copy(plans = plans, periods = periods) }
+        val careers = api.getCareers().sortedBy { it.name.lowercase() }
+        _state.update { it.copy(plans = plans, periods = periods, careers = careers) }
+    }
+
+    // Sin id crea; con id edita. El servidor regresa el plan completo y lo pongo en la lista.
+    fun savePlan(id: String?, request: PlanRequest, onSuccess: () -> Unit) = execute(onSuccess) {
+        putPlan(if (id == null) api.createPlan(request) else api.updatePlan(id, request))
+    }
+
+    fun deletePlan(id: String) = execute {
+        api.deletePlan(id)
+        _state.update { state -> state.copy(plans = state.plans.filter { it.planId != id }) }
     }
 
     // Sin id crea; con id edita.
@@ -111,6 +124,14 @@ class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
     fun deletePeriod(id: String) = execute {
         api.deletePeriod(id)
         _state.update { state -> state.copy(periods = state.periods.filter { it.periodId != id }) }
+    }
+
+    // Cambia el plan por el que regresó el servidor, o lo agrega si es nuevo.
+    private fun putPlan(plan: Plan) {
+        _state.update { state ->
+            val others = state.plans.filter { it.planId != plan.planId }
+            state.copy(plans = (others + plan).sortedBy { it.name.lowercase() })
+        }
     }
 
     fun clearError() {

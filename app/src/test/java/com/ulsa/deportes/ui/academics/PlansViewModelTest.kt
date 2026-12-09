@@ -1,9 +1,11 @@
 package com.ulsa.deportes.ui.academics
 
 import com.ulsa.deportes.ui.academics.model.DeletePeriodResponse
+import com.ulsa.deportes.ui.academics.model.DeletePlanResponse
 import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
+import com.ulsa.deportes.ui.academics.model.PlanRequest
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsViewModel
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
 import kotlinx.coroutines.Dispatchers
@@ -27,13 +29,41 @@ class PlansViewModelTest {
 
     private class FakeApi : FakeAcademicApi() {
         val periods = mutableListOf(Period("p1", "2027-1", "2027-01-15", "2027-05-30"))
-        val plans = listOf(
+        val careers = listOf(Career("c1", "Software Engineering"), Career("c2", "Architecture"))
+        val plans = mutableListOf(
             Plan("b", "Software Engineering 2027-1", periods[0], listOf(Career("c1", "Software Engineering")), emptyList()),
             Plan("a", "architecture 2027-1", periods[0], emptyList(), emptyList())
         )
         var error: HttpException? = null
 
-        override suspend fun getPlans() = plans
+        override suspend fun getPlans() = plans.toList()
+
+        override suspend fun getCareers() = careers
+
+        // Arma el plan como lo regresaría el servidor, con el periodo y las carreras completos.
+        private fun build(id: String, request: PlanRequest, periodId: String) = Plan(
+            id, request.name, periods.first { it.periodId == periodId },
+            careers.filter { it.careerId in request.careerIds }, emptyList()
+        )
+
+        override suspend fun createPlan(request: PlanRequest): Plan {
+            error?.let { throw it }
+            return build("p${plans.size + 1}", request, request.periodId).also { plans += it }
+        }
+
+        override suspend fun updatePlan(id: String, request: PlanRequest): Plan {
+            error?.let { throw it }
+            // Igual que el servidor: al editar, el periodo no cambia.
+            val updated = build(id, request, plans.first { it.planId == id }.period.periodId)
+            plans.replaceAll { if (it.planId == id) updated else it }
+            return updated
+        }
+
+        override suspend fun deletePlan(id: String): DeletePlanResponse {
+            error?.let { throw it }
+            plans.removeAll { it.planId == id }
+            return DeletePlanResponse(id, true)
+        }
 
         override suspend fun getPeriods() = periods.toList()
 
@@ -126,5 +156,67 @@ class PlansViewModelTest {
         viewModel.deletePeriod("p2")
 
         assertFalse(viewModel.state.value.periods.any { it.name == "Test" })
+    }
+
+    @Test
+    fun `al abrir también trae las carreras para el formulario`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+
+        viewModel.openPlans()
+
+        assertEquals(listOf("Architecture", "Software Engineering"), viewModel.state.value.careers.map { it.name })
+    }
+
+    @Test
+    fun `crear un plan lo pone en la lista en orden y cierra el formulario`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+        viewModel.openPlans()
+        var closed = false
+
+        viewModel.savePlan(null, PlanRequest("Civil 2027-1", "p1", listOf("c2"))) { closed = true }
+
+        assertTrue(closed)
+        assertEquals(
+            listOf("architecture 2027-1", "Civil 2027-1", "Software Engineering 2027-1"),
+            viewModel.state.value.plans.map { it.name }
+        )
+    }
+
+    @Test
+    fun `editar un plan cambia nombre y carreras pero no el periodo`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+        viewModel.openPlans()
+
+        viewModel.savePlan("b", PlanRequest("SE 2027-1", "otro", listOf("c1", "c2"))) {}
+
+        val plan = viewModel.state.value.plans.first { it.planId == "b" }
+        assertEquals("SE 2027-1", plan.name)
+        assertEquals(2, plan.careers.size)
+        assertEquals("p1", plan.period.periodId)
+    }
+
+    @Test
+    fun `si el nombre se repite sale el mensaje y no se cierra el formulario`() {
+        val api = FakeApi()
+        val viewModel = AcademicsViewModel(api)
+        viewModel.openPlans()
+        api.error = httpError(409, """{"error":{"code":"CONFLICT","message":"There is already a plan with that name in this period."}}""")
+        var closed = false
+
+        viewModel.savePlan(null, PlanRequest("architecture 2027-1", "p1", listOf("c2"))) { closed = true }
+
+        assertFalse(closed)
+        assertEquals("There is already a plan with that name in this period.", viewModel.state.value.error)
+        assertEquals(2, viewModel.state.value.plans.size)
+    }
+
+    @Test
+    fun `borrar un plan lo quita de la lista`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+        viewModel.openPlans()
+
+        viewModel.deletePlan("a")
+
+        assertEquals(listOf("b"), viewModel.state.value.plans.map { it.planId })
     }
 }

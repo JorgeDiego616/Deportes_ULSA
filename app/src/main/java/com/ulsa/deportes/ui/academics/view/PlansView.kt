@@ -1,6 +1,7 @@
 package com.ulsa.deportes.ui.academics.view
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -48,9 +52,11 @@ import com.ulsa.deportes.R
 import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
+import com.ulsa.deportes.ui.academics.model.PlanRequest
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsUiState
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsViewModel
 import com.ulsa.deportes.ui.components.DateField
+import com.ulsa.deportes.ui.components.OptionField
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.network.TeamsApiClient
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -62,9 +68,10 @@ private val Red = Color(0xFFD32F2F)
 private val Gray = Color(0xFF6B7280)
 
 // Qué parte de la pantalla está abierta. Así uso una sola pantalla con su botón de atrás.
-// Los formularios de planes y materias los agrego en las partes 3b y 3c.
+// Los formularios de materias los agrego en la parte 3c.
 private sealed interface PlanScreen {
     data object List : PlanScreen
+    data class EditPlan(val plan: Plan?) : PlanScreen // null = plan nuevo
     data object Periods : PlanScreen
     data class EditPeriod(val period: Period?) : PlanScreen // null = periodo nuevo
 }
@@ -104,6 +111,8 @@ fun PlansView(onBack: () -> Unit = {}, onSessionExpired: () -> Unit = {}) {
     val title = when (val current = screen) {
         PlanScreen.List -> stringResource(R.string.plans_title)
         PlanScreen.Periods -> stringResource(R.string.periods_title)
+        is PlanScreen.EditPlan ->
+            stringResource(if (current.plan == null) R.string.plans_new else R.string.plans_edit)
         is PlanScreen.EditPeriod ->
             stringResource(if (current.period == null) R.string.periods_new else R.string.periods_edit)
     }
@@ -141,7 +150,10 @@ fun PlansView(onBack: () -> Unit = {}, onSessionExpired: () -> Unit = {}) {
             errorText?.let { Text(it, color = Red) }
 
             when (val current = screen) {
-                PlanScreen.List -> PlanList(state, goTo)
+                PlanScreen.List -> PlanList(state, viewModel, goTo)
+                is PlanScreen.EditPlan -> PlanForm(state, current.plan) { request ->
+                    viewModel.savePlan(current.plan?.planId, request) { goTo(PlanScreen.List) }
+                }
                 PlanScreen.Periods -> PeriodList(state, viewModel, goTo)
                 is PlanScreen.EditPeriod -> PeriodForm(state, current.period) { request ->
                     viewModel.savePeriod(current.period?.periodId, request) { goTo(PlanScreen.Periods) }
@@ -154,7 +166,16 @@ fun PlansView(onBack: () -> Unit = {}, onSessionExpired: () -> Unit = {}) {
 // ---------------- Listas ----------------
 
 @Composable
-private fun PlanList(state: AcademicsUiState, goTo: (PlanScreen) -> Unit) {
+private fun PlanList(state: AcademicsUiState, viewModel: AcademicsViewModel, goTo: (PlanScreen) -> Unit) {
+    var planToDelete by remember { mutableStateOf<Plan?>(null) }
+
+    Button(
+        onClick = { goTo(PlanScreen.EditPlan(null)) },
+        colors = ButtonDefaults.buttonColors(containerColor = Blue),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(stringResource(R.string.plans_new), fontWeight = FontWeight.Bold)
+    }
     OutlinedButton(onClick = { goTo(PlanScreen.Periods) }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.periods_title), color = Blue, fontWeight = FontWeight.Bold)
     }
@@ -163,12 +184,30 @@ private fun PlanList(state: AcademicsUiState, goTo: (PlanScreen) -> Unit) {
         Text(stringResource(R.string.plans_empty), color = Gray)
     }
 
-    state.plans.forEach { plan -> PlanCard(plan) }
+    state.plans.forEach { plan ->
+        PlanCard(
+            plan = plan,
+            onEdit = { goTo(PlanScreen.EditPlan(plan)) },
+            onDelete = {
+                viewModel.clearError()
+                planToDelete = plan
+            }
+        )
+    }
+
+    // Aviso que también se borran sus materias y clases, porque eso cambia el horario.
+    planToDelete?.let { plan ->
+        ConfirmDialog(
+            text = stringResource(R.string.plans_delete_message, plan.name),
+            onConfirm = { viewModel.deletePlan(plan.planId) },
+            onDismiss = { planToDelete = null }
+        )
+    }
 }
 
-// Por ahora solo para ver. Editar y borrar van en la parte 3b; las materias, en la 3c.
+// Las materias del plan por ahora solo se ven; agregarlas y editarlas va en la parte 3c.
 @Composable
-private fun PlanCard(plan: Plan) {
+private fun PlanCard(plan: Plan, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFF))
@@ -180,6 +219,14 @@ private fun PlanCard(plan: Plan) {
                 style = MaterialTheme.typography.bodySmall,
                 color = Gray
             )
+            Row {
+                TextButton(onClick = onEdit) {
+                    Text(stringResource(R.string.common_edit), color = Blue)
+                }
+                TextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.profile_delete), color = Red)
+                }
+            }
             if (plan.subjects.isEmpty()) {
                 Text(stringResource(R.string.plans_no_subjects), style = MaterialTheme.typography.bodySmall, color = Gray)
             }
@@ -298,6 +345,66 @@ private fun PeriodForm(state: AcademicsUiState, period: Period?, onSave: (Period
     Button(
         onClick = { onSave(PeriodRequest(name.trim(), start, end)) },
         enabled = nameOk && datesOk && !state.isLoading,
+        colors = ButtonDefaults.buttonColors(containerColor = Blue),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(stringResource(R.string.teams_admin_save), fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun PlanForm(state: AcademicsUiState, plan: Plan?, onSave: (PlanRequest) -> Unit) {
+    var name by remember(plan) { mutableStateOf(plan?.name.orEmpty()) }
+    var periodId by remember(plan) { mutableStateOf(plan?.period?.periodId) }
+    var careerIds by remember(plan) { mutableStateOf(plan?.careers?.map { it.careerId }?.toSet() ?: emptySet()) }
+    // Pongo también las del plan, por si alguna ya no está en el catálogo.
+    val careerOptions = (plan?.careers.orEmpty() + state.careers).distinctBy { it.careerId }
+
+    val nameOk = name.trim().length in 3..80
+
+    OutlinedTextField(
+        value = name,
+        onValueChange = { name = it },
+        label = { Text(stringResource(R.string.plans_name)) },
+        supportingText = { Text(stringResource(R.string.plans_name_hint)) },
+        isError = name.isNotEmpty() && !nameOk,
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    // El periodo solo se elige al crear; al editar el servidor no lo cambia, así que solo lo enseño.
+    if (plan == null) {
+        OptionField(
+            label = stringResource(R.string.plans_period),
+            value = state.periods.firstOrNull { it.periodId == periodId }?.name.orEmpty(),
+            options = state.periods.map { it.name },
+            onPick = { picked -> periodId = state.periods.firstOrNull { it.name == picked }?.periodId }
+        )
+    } else {
+        Text(stringResource(R.string.plans_period_fixed, plan.period.name), color = Gray)
+    }
+
+    Text(stringResource(R.string.plans_careers), fontWeight = FontWeight.Bold)
+    careerOptions.forEach { career ->
+        val checked = career.careerId in careerIds
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { careerIds = if (checked) careerIds - career.careerId else careerIds + career.careerId },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = { careerIds = if (it) careerIds + career.careerId else careerIds - career.careerId },
+                colors = CheckboxDefaults.colors(checkedColor = Blue)
+            )
+            Text(career.name)
+        }
+    }
+
+    Button(
+        onClick = { periodId?.let { onSave(PlanRequest(name.trim(), it, careerIds.toList())) } },
+        enabled = nameOk && periodId != null && careerIds.isNotEmpty() && !state.isLoading,
         colors = ButtonDefaults.buttonColors(containerColor = Blue),
         modifier = Modifier.fillMaxWidth()
     ) {

@@ -3,9 +3,11 @@ package com.ulsa.deportes.ui.academics
 import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
 import com.ulsa.deportes.ui.academics.model.AssignCareerResponse
 import com.ulsa.deportes.ui.academics.model.DeletePeriodResponse
+import com.ulsa.deportes.ui.academics.model.DeletePlanResponse
 import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
+import com.ulsa.deportes.ui.academics.model.PlanRequest
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.Student
 import com.ulsa.deportes.ui.academics.network.AcademicApi
@@ -26,4 +28,7 @@ open class FakeAcademicApi : AcademicApi {
     override suspend fun updatePeriod(id: String, request: PeriodRequest): Period = throw UnsupportedOperationException()
     override suspend fun deletePeriod(id: String): DeletePeriodResponse = throw UnsupportedOperationException()
     override suspend fun getPlans(): List<Plan> = emptyList()
+    override suspend fun createPlan(request: PlanRequest): Plan = throw UnsupportedOperationException()
+    override suspend fun updatePlan(id: String, request: PlanRequest): Plan = throw UnsupportedOperationException()
+    override suspend fun deletePlan(id: String): DeletePlanResponse = throw UnsupportedOperationException()
 }
