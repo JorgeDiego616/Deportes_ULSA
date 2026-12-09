@@ -1,6 +1,10 @@
 package com.ulsa.deportes.ui.profileSection.profileHome.view
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ArrowRight
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
@@ -59,6 +64,7 @@ fun profileHomeView(
     onNavigateToQr: () -> Unit = {},
     onNavigateToScan: () -> Unit = {},
     onNavigateToUsers: () -> Unit = {},
+    onNavigateToSchedule: () -> Unit = {},
     onEditEvent: (EventResponse) -> Unit = {},
     onRegisterToEvent: (EventResponse) -> Unit = {},
     @Suppress("UNUSED_PARAMETER") homeViewModel: profileHomeViewModel = viewModel()
@@ -83,177 +89,199 @@ fun profileHomeView(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = stringResource(R.string.profile_personal_info),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Mostrar eventos guardados con botón para abrir y botón para eliminar
-        if (eventList.isNotEmpty()) {
+    // Con tantos botones ya no cabía todo en celulares chicos, así que ahora se desliza.
+    // heightIn(min = maxHeight) es para que siga centrado cuando sí cabe.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
-                stringResource(R.string.profile_your_events, eventList.size),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF6B7280),
-                fontWeight = FontWeight.SemiBold
+                text = stringResource(R.string.profile_personal_info),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(modifier = Modifier.height(16.dp))
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                eventList.reversed().forEach { event ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Botón del evento (abre registro/detalle)
-                        Button(
-                            onClick = { onRegisterToEvent(event) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1A73E8),
-                                contentColor = Color.White
-                            )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Mostrar eventos guardados con botón para abrir y botón para eliminar
+            if (eventList.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.profile_your_events, eventList.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF6B7280),
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    eventList.reversed().forEach { event ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            // Botón del evento (abre registro/detalle)
+                            Button(
+                                onClick = { onRegisterToEvent(event) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(56.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF1A73E8),
+                                    contentColor = Color.White
+                                )
                             ) {
-                                Column(
-                                    modifier = Modifier.weight(1f, fill = true),
-                                    horizontalAlignment = Alignment.Start,
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        event.title,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        "${event.getFormattedDate()} · ${event.getFormattedTimeRange()} · ${event.venue}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.9f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                    Column(
+                                        modifier = Modifier.weight(1f, fill = true),
+                                        horizontalAlignment = Alignment.Start,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            event.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            "${event.getFormattedDate()} · ${event.getFormattedTimeRange()} · ${event.venue}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color.White.copy(alpha = 0.9f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Filled.ArrowRight,
+                                        contentDescription = stringResource(R.string.profile_open_event),
+                                        tint = Color.White
                                     )
                                 }
-                                Icon(
-                                    imageVector = Icons.Filled.ArrowRight,
-                                    contentDescription = stringResource(R.string.profile_open_event),
-                                    tint = Color.White
-                                )
                             }
-                        }
 
-                        // Puse el lápiz aquí porque al tocar el evento solo me abre el registro.
-                        if (canCreateEvents) {
+                            // Puse el lápiz aquí porque al tocar el evento solo me abre el registro.
+                            if (canCreateEvents) {
+                                IconButton(
+                                    onClick = { onEditEvent(event) },
+                                    modifier = Modifier.height(56.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = stringResource(R.string.common_edit),
+                                        tint = Color(0xFF1A73E8)
+                                    )
+                                }
+                            }
+
+                            // Botón de eliminar con icono de bote de basura
                             IconButton(
-                                onClick = { onEditEvent(event) },
+                                onClick = { eventToDelete = event },
                                 modifier = Modifier.height(56.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = stringResource(R.string.common_edit),
-                                    tint = Color(0xFF1A73E8)
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = stringResource(R.string.profile_delete_event),
+                                    tint = Color(0xFFD32F2F)
                                 )
                             }
                         }
-
-                        // Botón de eliminar con icono de bote de basura
-                        IconButton(
-                            onClick = { eventToDelete = event },
-                            modifier = Modifier.height(56.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = stringResource(R.string.profile_delete_event),
-                                tint = Color(0xFFD32F2F)
-                            )
-                        }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-        }
+            // Antes el estudiante entraba y hasta el final le salía el error; ahora ni ve el botón.
+            if (canCreateEvents) {
+                Button(
+                    onClick = onNavigateToQr,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1A73E8),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(imageVector = Icons.Filled.Event, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.profile_create_event), fontWeight = FontWeight.Bold)
+                }
 
-        // Antes el estudiante entraba y hasta el final le salía el error; ahora ni ve el botón.
-        if (canCreateEvents) {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Escanean los mismos que pueden crear eventos, por eso va dentro de este if.
+                Button(
+                    onClick = onNavigateToScan,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1A73E8),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(imageVector = Icons.Filled.QrCodeScanner, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.scan_title), fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            // El horario lo ven todos, por eso va fuera de los if de roles.
             Button(
-                onClick = onNavigateToQr,
+                onClick = onNavigateToSchedule,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF1A73E8),
                     contentColor = Color.White
                 )
             ) {
-                Icon(imageVector = Icons.Filled.Event, contentDescription = null)
+                Icon(imageVector = Icons.Filled.CalendarMonth, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.profile_create_event), fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.profile_schedule), fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Escanean los mismos que pueden crear eventos, por eso va dentro de este if.
-            Button(
-                onClick = onNavigateToScan,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF1A73E8),
-                    contentColor = Color.White
+            if (isAdmin) {
+                Button(
+                    onClick = onNavigateToUsers,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1A73E8),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(imageVector = Icons.Filled.Group, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.profile_users), fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            OutlinedButton(onClick = onLogout) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                    contentDescription = null
                 )
-            ) {
-                Icon(imageVector = Icons.Filled.QrCodeScanner, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.scan_title), fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.profile_logout))
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        if (isAdmin) {
-            Button(
-                onClick = onNavigateToUsers,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF1A73E8),
-                    contentColor = Color.White
-                )
-            ) {
-                Icon(imageVector = Icons.Filled.Group, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.profile_users), fontWeight = FontWeight.Bold)
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        OutlinedButton(onClick = onLogout) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.Logout,
-                contentDescription = null
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.profile_logout))
         }
     }
 

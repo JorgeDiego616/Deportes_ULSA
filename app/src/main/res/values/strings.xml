@@ -156,6 +156,13 @@
     <string name="teams_header">Representative Teams</string>
     <string name="teams_header_subtitle">ULSA sports delegations and teams</string>
     <string name="teams_coach">Coach: %1$s</string>
+    <!-- Textos del horario -->
+    <string name="profile_schedule">Schedule</string>
+    <string name="schedule_title">Schedule</string>
+    <string name="schedule_career">Career</string>
+    <string name="schedule_period">Period %1$s</string>
+    <string name="schedule_empty">There are no classes yet for this career.</string>
+
     <!-- Textos de la pantalla Users (roles y permisos) -->
     <string name="profile_users">Users</string>
     <string name="users_title">Users</string>
