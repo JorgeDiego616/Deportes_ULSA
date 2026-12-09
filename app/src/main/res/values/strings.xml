@@ -10,6 +10,7 @@
     <string name="common_cancel">Cancel</string>
     <string name="common_view">View</string>
     <string name="common_edit">Edit</string>
+    <string name="common_ok">OK</string>
 
     <!-- Login -->
     <string name="login_image_desc">Login image</string>
@@ -187,7 +188,7 @@
     <string name="periods_name">Period name</string>
     <string name="periods_start">Start date</string>
     <string name="periods_end">End date</string>
-    <string name="periods_date_hint">Like 2027-08-15</string>
+    <string name="periods_end_before_start">The end date can\'t be before the start date</string>
     <string name="periods_delete_message">Delete %1$s? This can\'t be undone.</string>
 
     <!-- Textos de la pantalla Students (asignar carrera) -->

@@ -50,6 +50,7 @@ import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsUiState
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsViewModel
+import com.ulsa.deportes.ui.components.DateField
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.network.TeamsApiClient
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -280,23 +281,19 @@ private fun PeriodForm(state: AcademicsUiState, period: Period?, onSave: (Period
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
-    OutlinedTextField(
+    // Las fechas se eligen en un calendario, así no se pueden escribir mal.
+    DateField(
+        label = stringResource(R.string.periods_start),
         value = start,
-        onValueChange = { start = it.trim() },
-        label = { Text(stringResource(R.string.periods_start)) },
-        supportingText = { Text(stringResource(R.string.periods_date_hint)) },
-        isError = start.isNotEmpty() && !isDate(start),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth()
+        onPick = { start = it }
     )
-    OutlinedTextField(
+    val endBeforeStart = isDate(start) && isDate(end) && end < start
+    DateField(
+        label = stringResource(R.string.periods_end),
         value = end,
-        onValueChange = { end = it.trim() },
-        label = { Text(stringResource(R.string.periods_end)) },
-        supportingText = { Text(stringResource(R.string.periods_date_hint)) },
-        isError = end.isNotEmpty() && (!isDate(end) || (isDate(start) && end < start)),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth()
+        onPick = { end = it },
+        isError = endBeforeStart,
+        supportingText = if (endBeforeStart) stringResource(R.string.periods_end_before_start) else null
     )
     Button(
         onClick = { onSave(PeriodRequest(name.trim(), start, end)) },
