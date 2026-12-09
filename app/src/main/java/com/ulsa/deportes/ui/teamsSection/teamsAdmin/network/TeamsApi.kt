@@ -3,6 +3,8 @@ package com.ulsa.deportes.ui.teamsSection.teamsAdmin.network
 import android.content.Context
 import com.ulsa.deportes.ApiConfig
 import com.ulsa.deportes.ui.auth.data.SessionPreferences
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.AssignCoachRequest
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.Coach
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.DeleteTeamResponse
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.MyPermissions
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamRequest
@@ -30,6 +32,16 @@ interface TeamsApi {
 
     @DELETE("teams/{id}")
     suspend fun deleteTeam(@Path("id") id: String): DeleteTeamResponse
+
+    // Los entrenadores registrados. Al asignar uno, el servidor guarda su nombre en el equipo.
+    @GET("coaches")
+    suspend fun getCoaches(): List<Coach>
+
+    @PUT("teams/{id}/coach")
+    suspend fun assignCoach(@Path("id") id: String, @Body request: AssignCoachRequest): TeamResponse
+
+    @DELETE("teams/{id}/coach")
+    suspend fun removeCoach(@Path("id") id: String): TeamResponse
 
     // No viene en mi token porque el ADMIN lo puede cambiar en cualquier momento.
     @GET("my-permissions")

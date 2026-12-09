@@ -164,8 +164,9 @@
     <string name="teams_admin_name">Team name</string>
     <string name="teams_admin_sport">Sport</string>
     <string name="teams_admin_category">Category</string>
-    <string name="teams_admin_coach">Coach (optional)</string>
-    <string name="teams_admin_coach_assigned">This team has an assigned coach.</string>
+    <string name="teams_admin_coach">Coach</string>
+    <string name="teams_admin_no_coach">No coach</string>
+    <string name="teams_admin_no_coaches">There are no registered coaches yet.</string>
     <string name="teams_admin_photo">Photo link https:// (optional)</string>
     <string name="teams_admin_save">Save</string>
     <string name="teams_admin_delete_title">Delete team?</string>

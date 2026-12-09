@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ulsa.deportes.R
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.Coach
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamCategory
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamRequest
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamResponse
@@ -169,13 +170,17 @@ fun TeamsAdminView(
     }
 
     form?.let { current ->
+        // Cada vez que abro el formulario pido los entrenadores, por si registraron uno nuevo.
+        LaunchedEffect(current) { viewModel.loadCoaches() }
+
         TeamFormDialog(
             team = current.team,
+            coaches = state.coaches,
             isSaving = state.isLoading,
             errorText = errorText,
             onDismiss = { form = null },
-            onSave = { request ->
-                viewModel.saveTeam(current.team?.teamId, request) { form = null }
+            onSave = { request, coachId ->
+                viewModel.saveTeam(current.team?.teamId, request, coachId, current.team?.coachId) { form = null }
             }
         )
     }
@@ -210,21 +215,26 @@ fun TeamsAdminView(
 @Composable
 private fun TeamFormDialog(
     team: TeamResponse?,
+    coaches: List<Coach>,
     isSaving: Boolean,
     errorText: String?,
     onDismiss: () -> Unit,
-    onSave: (TeamRequest) -> Unit
+    onSave: (TeamRequest, String?) -> Unit
 ) {
     // Al editar lo lleno con lo que ya tenía, porque si mando vacío el servidor lo borra.
     var name by rememberSaveable { mutableStateOf(team?.name.orEmpty()) }
     var sport by rememberSaveable { mutableStateOf(team?.sport.orEmpty()) }
     var category by rememberSaveable { mutableStateOf(team?.category ?: TeamCategory.MIXED) }
-    var coachName by rememberSaveable { mutableStateOf(team?.coachName.orEmpty()) }
+    // El entrenador lo elijo de la lista; null = sin entrenador.
+    var coachId by rememberSaveable { mutableStateOf(team?.coachId) }
+    var coachExpanded by remember { mutableStateOf(false) }
+    // Los equipos viejos tienen el nombre escrito a mano, sin un entrenador registrado.
+    // Lo conservo mientras no elija otro, para no borrarlo sin querer.
+    val oldCoachName = team?.coachName?.takeIf { team.coachId == null && it.isNotBlank() }
+    var keepOldCoach by rememberSaveable { mutableStateOf(oldCoachName != null) }
     var photoUrl by rememberSaveable { mutableStateOf(team?.photoUrl.orEmpty()) }
     var categoryExpanded by remember { mutableStateOf(false) }
 
-    // Si ya tiene un entrenador asignado, su nombre no se cambia desde aquí.
-    val hasAssignedCoach = team?.coachId != null
     val isValid = name.isNotBlank() && sport.isNotBlank()
 
     AlertDialog(
@@ -286,17 +296,55 @@ private fun TeamFormDialog(
                     }
                 }
 
-                OutlinedTextField(
-                    value = coachName,
-                    onValueChange = { coachName = it },
-                    enabled = !hasAssignedCoach,
-                    label = { Text(stringResource(R.string.teams_admin_coach)) },
-                    supportingText = if (hasAssignedCoach) {
-                        { Text(stringResource(R.string.teams_admin_coach_assigned)) }
-                    } else null,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                // Igual que la categoría: solo puedo elegir entrenadores que existen.
+                val noCoach = stringResource(R.string.teams_admin_no_coach)
+                val coachLabel = when {
+                    keepOldCoach -> oldCoachName.orEmpty()
+                    coachId == null -> noCoach
+                    // Si todavía no llega la lista, enseño el nombre que ya tenía el equipo.
+                    else -> coaches.find { it.coachId == coachId }?.name ?: team?.coachName.orEmpty()
+                }
+                ExposedDropdownMenuBox(
+                    expanded = coachExpanded,
+                    onExpandedChange = { coachExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = coachLabel,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.teams_admin_coach)) },
+                        supportingText = if (coaches.isEmpty()) {
+                            { Text(stringResource(R.string.teams_admin_no_coaches)) }
+                        } else null,
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = coachExpanded) },
+                        modifier = Modifier
+                            .menuAnchor()
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = coachExpanded,
+                        onDismissRequest = { coachExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(noCoach) },
+                            onClick = {
+                                coachId = null
+                                keepOldCoach = false
+                                coachExpanded = false
+                            }
+                        )
+                        coaches.forEach { coach ->
+                            DropdownMenuItem(
+                                text = { Text(coach.name) },
+                                onClick = {
+                                    coachId = coach.coachId
+                                    keepOldCoach = false
+                                    coachExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = photoUrl,
                     onValueChange = { photoUrl = it },
@@ -316,9 +364,11 @@ private fun TeamFormDialog(
                             name = name.trim(),
                             sport = sport.trim(),
                             category = category,
-                            coachName = coachName.trim(),
+                            // El nombre del entrenador lo pone el servidor al asignarlo.
+                            coachName = if (keepOldCoach) oldCoachName.orEmpty() else "",
                             photoUrl = photoUrl.trim()
-                        )
+                        ),
+                        coachId
                     )
                 },
                 enabled = isValid && !isSaving,

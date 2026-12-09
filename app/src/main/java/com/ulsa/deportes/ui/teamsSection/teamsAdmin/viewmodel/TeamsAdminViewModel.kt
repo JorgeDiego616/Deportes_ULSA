@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import com.ulsa.deportes.R
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.ApiErrorResponse
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.AssignCoachRequest
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.Coach
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamRequest
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamResponse
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.network.TeamsApi
@@ -20,6 +22,7 @@ import java.io.IOException
 
 data class TeamsAdminUiState(
     val teams: List<TeamResponse> = emptyList(),
+    val coaches: List<Coach> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null, // el mensaje que me manda el servidor
     @StringRes val errorRes: Int? = null, // uno mío, cuando el servidor no manda nada
@@ -38,9 +41,42 @@ class TeamsAdminViewModel(private val api: TeamsApi) : ViewModel() {
 
     fun loadTeams() = execute { }
 
-    /** Sin id crea y con id edita. onSuccess lo uso para cerrar el formulario. */
-    fun saveTeam(id: String?, request: TeamRequest, onSuccess: () -> Unit) = execute(onSuccess) {
-        if (id == null) api.createTeam(request) else api.updateTeam(id, request)
+    /** Pido los entrenadores para la lista del formulario. Si falla, la lista sale vacía. */
+    fun loadCoaches() {
+        viewModelScope.launch {
+            try {
+                val coaches = api.getCoaches().sortedBy { it.name.lowercase() }
+                _state.update { it.copy(coaches = coaches) }
+            } catch (_: Exception) {
+                _state.update { it.copy(coaches = emptyList()) }
+            }
+        }
+    }
+
+    /**
+     * Sin id crea y con id edita. onSuccess lo uso para cerrar el formulario.
+     * coachId es el entrenador que elegí (null = ninguno) y oldCoachId el que ya tenía.
+     */
+    fun saveTeam(
+        id: String?,
+        request: TeamRequest,
+        coachId: String? = null,
+        oldCoachId: String? = null,
+        onSuccess: () -> Unit
+    ) = execute {
+        val saved = if (id == null) api.createTeam(request) else api.updateTeam(id, request)
+        // Cierro el formulario ya, porque el equipo ya quedó guardado. Si falla el entrenador,
+        // el error sale en la lista y no se crea el equipo dos veces al volver a guardar.
+        onSuccess()
+
+        // El entrenador va en otra ruta, y solo la llamo si cambió.
+        if (coachId != oldCoachId) {
+            if (coachId != null) {
+                api.assignCoach(saved.teamId, AssignCoachRequest(coachId))
+            } else {
+                api.removeCoach(saved.teamId)
+            }
+        }
     }
 
     fun deleteTeam(id: String, onSuccess: () -> Unit = {}) = execute(onSuccess) {

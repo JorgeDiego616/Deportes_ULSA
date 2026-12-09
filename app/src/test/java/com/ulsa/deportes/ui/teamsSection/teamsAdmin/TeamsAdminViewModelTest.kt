@@ -1,6 +1,8 @@
 package com.ulsa.deportes.ui.teamsSection.teamsAdmin
 
 import com.ulsa.deportes.R
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.AssignCoachRequest
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.Coach
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.DeleteTeamResponse
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.MyPermissions
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamCategory
@@ -54,6 +56,23 @@ class TeamsAdminViewModelTest {
             return DeleteTeamResponse(id, true)
         }
 
+        val coaches = listOf(Coach("c1", "Ana Ruiz"))
+
+        override suspend fun getCoaches(): List<Coach> = coaches
+
+        override suspend fun assignCoach(id: String, request: AssignCoachRequest): TeamResponse {
+            val name = coaches.first { it.coachId == request.coachId }.name
+            return setCoach(id, request.coachId, name)
+        }
+
+        override suspend fun removeCoach(id: String): TeamResponse = setCoach(id, null, "")
+
+        private fun setCoach(id: String, coachId: String?, name: String): TeamResponse {
+            val updated = teams.first { it.teamId == id }.copy(coachId = coachId, coachName = name)
+            teams.replaceAll { if (it.teamId == id) updated else it }
+            return updated
+        }
+
         override suspend fun getMyPermissions() = MyPermissions()
     }
 
@@ -93,6 +112,27 @@ class TeamsAdminViewModelTest {
 
         viewModel.deleteTeam("t1")
         assertTrue(viewModel.state.value.teams.isEmpty())
+    }
+
+    @Test
+    fun `al crear con entrenador se lo asigna con su nombre`() {
+        val api = FakeApi()
+        val viewModel = TeamsAdminViewModel(api)
+
+        viewModel.saveTeam(null, request("Halcones"), coachId = "c1") {}
+
+        assertEquals("Ana Ruiz", viewModel.state.value.teams.single().coachName)
+    }
+
+    @Test
+    fun `al elegir sin entrenador se lo quita`() {
+        val api = FakeApi()
+        api.teams += team("t1", "Halcones").copy(coachId = "c1", coachName = "Ana Ruiz")
+        val viewModel = TeamsAdminViewModel(api)
+
+        viewModel.saveTeam("t1", request("Halcones"), coachId = null, oldCoachId = "c1") {}
+
+        assertEquals(null, viewModel.state.value.teams.single().coachId)
     }
 
     @Test

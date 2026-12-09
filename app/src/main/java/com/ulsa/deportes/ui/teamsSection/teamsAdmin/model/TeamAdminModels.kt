@@ -37,6 +37,15 @@ data class DeleteTeamResponse(
     val deleted: Boolean
 )
 
+/** Un usuario con rol ENTRENADOR, para elegirlo de la lista. */
+data class Coach(
+    @SerializedName("coach_id") val coachId: String,
+    val name: String
+)
+
+/** Lo que mando para asignarle un entrenador a un equipo. */
+data class AssignCoachRequest(@SerializedName("coach_id") val coachId: String)
+
 /** Qué puedo manejar. Un ADMIN los tiene los dos en true. */
 data class MyPermissions(val sports: Boolean = false, val academics: Boolean = false)
 
