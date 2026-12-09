@@ -52,11 +52,20 @@ class QrViewModel(private val api: QrApi) : ViewModel() {
             } catch (e: IOException) {
                 _state.value = QrUiState.Error(R.string.error_no_connection)
             } catch (e: HttpException) {
-                _state.value = QrUiState.Error(R.string.error_server_code, listOf(e.code()))
+                _state.value = errorForCode(e.code())
             } catch (e: Exception) {
                 _state.value = QrUiState.Error(R.string.error_creating_qr)
             }
         }
+    }
+
+    // Cambio los códigos del servidor por mensajes que sí se entienden.
+    private fun errorForCode(code: Int): QrUiState.Error = when (code) {
+        400 -> QrUiState.Error(R.string.error_qr_invalid_data)
+        401 -> QrUiState.Error(R.string.error_session_expired)
+        403 -> QrUiState.Error(R.string.error_qr_no_permission)
+        409 -> QrUiState.Error(R.string.error_qr_sold_out)
+        else -> QrUiState.Error(R.string.error_server_code, listOf(code))
     }
 
     /**

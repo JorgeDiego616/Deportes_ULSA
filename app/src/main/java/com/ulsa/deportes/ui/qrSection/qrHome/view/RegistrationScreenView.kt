@@ -68,7 +68,6 @@ import com.ulsa.deportes.ui.qrSection.qrHome.data.RegistrationPreferences
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrResponse
 import com.ulsa.deportes.ui.qrSection.qrHome.model.EventResponse
 import com.ulsa.deportes.ui.qrSection.qrHome.model.RegistrationResponse
-import com.ulsa.deportes.ui.qrSection.qrHome.model.TicketStatus
 import com.ulsa.deportes.ui.qrSection.qrHome.model.getFormattedDate
 import com.ulsa.deportes.ui.qrSection.qrHome.model.getFormattedTimeRange
 import com.ulsa.deportes.ui.qrSection.qrHome.network.QrDependencies
@@ -114,15 +113,15 @@ fun RegistrationScreenView(
             is QrUiState.Success -> {
                 isRegistering = false
                 registrationSuccess = true
-                // Convertir CreateQrResponse del mock a RegistrationResponse
+                // Uso el id y el estado que me da el servidor; antes los inventaba la app.
                 val qrData = currentState.data
                 createdRegistration = RegistrationResponse(
-                    registrationId = java.util.UUID.randomUUID().toString(),
+                    registrationId = qrData.ticketId,
                     eventId = event.eventId,
                     attendeeName = attendeeName,
                     attendeeEmail = attendeeEmail,
                     qrToken = qrData.qr.token,
-                    ticketStatus = TicketStatus.ACTIVE,
+                    ticketStatus = qrData.ticket.status,
                     registeredAt = java.time.Instant.now().toString()
                 )
                 registrationPreferences.saveRegistration(createdRegistration!!)
@@ -168,7 +167,9 @@ fun RegistrationScreenView(
                                 creationMode = com.ulsa.deportes.ui.qrSection.qrHome.model.CreationMode.STATIC_EVENT_CHECKIN,
                                 userId = null,
                                 validFrom = now.toString(),
-                                validUntil = now.plus(1, java.time.temporal.ChronoUnit.DAYS).toString(),
+                                // Con un día, el pase vencía antes del evento. Le pongo un año porque el servidor
+                                // de todos modos ya no lo acepta cuando el evento termina.
+                                validUntil = now.plus(365, java.time.temporal.ChronoUnit.DAYS).toString(),
                                 securityConfig = com.ulsa.deportes.ui.qrSection.qrHome.model.SecurityConfig(),
                                 eventTitle = event.title,
                                 eventCategory = event.category.name,

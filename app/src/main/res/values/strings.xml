@@ -294,5 +294,11 @@
     <string name="error_server">Server error.</string>
     <string name="error_server_code">Server error (%1$d).</string>
     <string name="error_loading_home">Error loading the sports center</string>
+    <!-- Mensajes para los errores que me puede regresar el servidor con los QR -->
+    <string name="error_qr_invalid_data">Check the details. The event may have already ended.</string>
+    <string name="error_session_expired">Your session has expired. Log out and log in again.</string>
+    <string name="error_qr_no_permission">You don\'t have permission to create events.</string>
+    <string name="error_qr_sold_out">There are no spots left for this event.</string>
+    <string name="error_qr_invalid_time">The event must end after it starts and can\'t be in the past.</string>
     <string name="error_creating_qr">Error creating the QR</string>
 </resources>

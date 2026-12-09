@@ -211,6 +211,13 @@ fun QrScreenView(
                 createdQrData = currentState.data
                 showForm = true
             }
+        } else if (currentState is QrUiState.Error) {
+            // Antes no mostraba nada si fallaba, porque los datos simulados nunca daban error.
+            android.widget.Toast.makeText(
+                context,
+                context.getString(currentState.messageRes, *currentState.formatArgs.toTypedArray()),
+                android.widget.Toast.LENGTH_LONG
+            ).show()
         }
     }
 
@@ -485,14 +492,28 @@ fun QrScreenView(
                                     android.widget.Toast.LENGTH_LONG
                                 ).show()
                             } else if (isFormValid && state !is QrUiState.Loading) {
-                                // Convertir EventFormData a CreateQrRequest para el mock
-                                val now = java.time.Instant.now()
+                                // Antes mandaba la hora actual; ahora mando la del formulario en hora del campus,
+                                // para que el servidor sepa cuándo empieza y termina mi evento.
+                                val campus = java.time.ZoneId.of("America/Mexico_City")
+                                val startsAt = form.date.atTime(form.startTime).atZone(campus).toInstant()
+                                val endsAt = form.date.atTime(form.endTime).atZone(campus).toInstant()
+
+                                // Reviso las horas antes de mandarlas para no crear un evento que ya terminó.
+                                if (!endsAt.isAfter(startsAt) || !endsAt.isAfter(java.time.Instant.now())) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        context.getString(R.string.error_qr_invalid_time),
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                    return@Button
+                                }
+
                                 val request = com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrRequest(
                                     eventId = form.eventId,
                                     creationMode = com.ulsa.deportes.ui.qrSection.qrHome.model.CreationMode.STATIC_EVENT_CHECKIN,
                                     userId = null,
-                                    validFrom = now.toString(),
-                                    validUntil = now.plus(30, java.time.temporal.ChronoUnit.DAYS).toString(),
+                                    validFrom = startsAt.toString(),
+                                    validUntil = endsAt.toString(),
                                     securityConfig = com.ulsa.deportes.ui.qrSection.qrHome.model.SecurityConfig(),
                                     eventTitle = form.title,
                                     eventCategory = form.category.name,

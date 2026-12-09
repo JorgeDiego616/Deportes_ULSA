@@ -1,5 +1,6 @@
 package com.ulsa.deportes.ui.qrSection.qrHome.network
 
+import com.ulsa.deportes.ApiConfig
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CapacityStatus
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrRequest
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrResponse
@@ -14,9 +15,8 @@ import retrofit2.http.Path
 /**
  * Contrato de red del módulo de QR.
  *
- * NOTA: hoy el backend (UlsaHub) NO expone estos endpoints y su gateway habla
- * GraphQL, no REST. Esta interfaz deja el contrato listo para cuando existan.
- * Mientras tanto, [QrDependencies.USE_MOCK] sirve datos simulados.
+ * Mi backend ya tiene estas rutas REST en el gateway, así que las uso directo.
+ * Si quiero probar sin internet, [QrDependencies.USE_MOCK] me da datos simulados.
  */
 interface QrApi {
     @POST("qr")
@@ -27,13 +27,10 @@ interface QrApi {
 }
 
 /**
- * Cliente Retrofit real, apuntando al MISMO host/puerto que el login (el gateway
- * de Apollo en http://10.0.2.2:4000/). Adjunta el token de sesión del login como
+ * Cliente Retrofit real, apuntando al MISMO servidor que el login. Adjunta el token de sesión del login como
  * Authorization: Bearer, leyéndolo de [com.ulsa.deportes.ui.auth.data.SessionPreferences].
  */
 object QrApiClient {
-
-    private const val BASE_URL = "http://10.0.2.2:4000/"
 
     fun create(sessionToken: () -> String?): QrApi {
         val client = OkHttpClient.Builder()
@@ -49,7 +46,8 @@ object QrApiClient {
             .build()
 
         return Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            // Uso la misma dirección que el login, así solo la cambio en ApiConfig.
+            .baseUrl(ApiConfig.gatewayUrl)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
