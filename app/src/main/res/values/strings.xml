@@ -10,6 +10,7 @@
     <string name="common_cancel">Cancel</string>
     <string name="common_view">View</string>
     <string name="common_edit">Edit</string>
+    <string name="common_ok">OK</string>
 
     <!-- Login -->
     <string name="login_image_desc">Login image</string>
@@ -156,6 +157,84 @@
     <string name="teams_header">Representative Teams</string>
     <string name="teams_header_subtitle">ULSA sports delegations and teams</string>
     <string name="teams_coach">Coach: %1$s</string>
+    <!-- Textos del horario -->
+    <string name="profile_schedule">Schedule</string>
+    <string name="schedule_title">Schedule</string>
+    <string name="schedule_career">Career</string>
+    <string name="schedule_period">Period %1$s</string>
+    <string name="schedule_empty">There are no classes yet for this career.</string>
+
+    <!-- Textos de los grupos de opciones en Profile -->
+    <string name="profile_section_events">Events</string>
+    <string name="profile_section_academics">Academics</string>
+    <string name="profile_section_admin">Administration</string>
+    <string name="profile_create_event_hint">Create an event and its QR pass</string>
+    <string name="profile_scan_hint">Check in attendees with their pass</string>
+    <string name="profile_schedule_hint">Weekly classes by career</string>
+    <string name="profile_students_hint">Assign a career to each student</string>
+    <string name="profile_plans_hint">Plans, subjects and periods</string>
+    <string name="profile_users_hint">Roles and coordinator permissions</string>
+
+    <!-- Textos de la pantalla Academic plans y sus periodos -->
+    <string name="profile_plans">Academic plans</string>
+    <string name="plans_title">Academic plans</string>
+    <string name="plans_empty">There are no academic plans yet.</string>
+    <string name="plans_period_careers">%1$s · %2$s</string>
+    <string name="plans_no_subjects">This plan has no subjects yet.</string>
+    <string name="plans_new">New plan</string>
+    <string name="plans_edit">Edit plan</string>
+    <string name="plans_name">Plan name</string>
+    <string name="plans_name_hint">From 3 to 80 characters</string>
+    <string name="plans_period">Period</string>
+    <string name="plans_period_fixed">Period: %1$s (it can\'t be changed)</string>
+    <string name="plans_careers">Careers</string>
+    <string name="plans_delete_message">Delete %1$s? Its subjects and class times will also be deleted. This can\'t be undone.</string>
+    <string name="periods_title">Periods</string>
+    <string name="plans_add_subject">Add subject</string>
+    <string name="plans_remove">Remove</string>
+    <string name="plans_remove_subject_message">Remove %1$s from %2$s? Its class times will leave the schedule.</string>
+    <string name="plan_subject_edit">Edit subject</string>
+    <string name="plan_subject_subject">Subject</string>
+    <string name="plan_subject_fixed">Subject: %1$s (it can\'t be changed)</string>
+    <string name="plan_subject_professor">Professor</string>
+    <string name="plan_subject_no_professors">There are no professors yet.</string>
+    <string name="plan_subject_classes">Class times</string>
+    <string name="plan_subject_add_class">Add class</string>
+    <string name="plan_subject_remove_class">Remove class</string>
+    <string name="plan_subject_day">Day</string>
+    <string name="plan_subject_start">Start</string>
+    <string name="plan_subject_end">End</string>
+    <string name="plan_subject_classroom">Classroom (optional)</string>
+    <string name="plan_subject_bad_time">The end time must be after the start time</string>
+    <string name="subjects_title">Subjects</string>
+    <string name="subjects_new">New subject</string>
+    <string name="subjects_empty">There are no subjects yet.</string>
+    <string name="subjects_note">Subjects can\'t be edited or deleted once they are created.</string>
+    <string name="subjects_credits">%1$s credits</string>
+    <string name="subjects_name">Subject name</string>
+    <string name="subjects_name_hint">From 2 to 80 characters, starting with a letter</string>
+    <string name="subjects_credits_label">Credits</string>
+    <string name="subjects_credits_hint">0 or more, like 8 or 4.5</string>
+    <string name="limit_button">Limit: %1$s</string>
+    <string name="limit_title">Subject limit</string>
+    <string name="limit_message">How many subjects each career can have in a period, from 1 to 20.</string>
+    <string name="limit_label">Limit</string>
+    <string name="periods_new">New period</string>
+    <string name="periods_edit">Edit period</string>
+    <string name="periods_dates">%1$s to %2$s</string>
+    <string name="periods_name">Period name</string>
+    <string name="periods_start">Start date</string>
+    <string name="periods_end">End date</string>
+    <string name="periods_end_before_start">The end date can\'t be before the start date</string>
+    <string name="periods_delete_message">Delete %1$s? This can\'t be undone.</string>
+
+    <!-- Textos de la pantalla Students (asignar carrera) -->
+    <string name="profile_students">Students</string>
+    <string name="students_title">Students</string>
+    <string name="students_without_career">Without career</string>
+    <string name="students_no_career">No career</string>
+    <string name="students_empty">No students found.</string>
+
     <!-- Textos de la pantalla Users (roles y permisos) -->
     <string name="profile_users">Users</string>
     <string name="users_title">Users</string>

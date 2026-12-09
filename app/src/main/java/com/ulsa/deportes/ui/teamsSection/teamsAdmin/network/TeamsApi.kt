@@ -2,6 +2,7 @@ package com.ulsa.deportes.ui.teamsSection.teamsAdmin.network
 
 import android.content.Context
 import com.ulsa.deportes.ApiConfig
+import com.ulsa.deportes.ui.academics.network.AcademicApi
 import com.ulsa.deportes.ui.auth.data.SessionPreferences
 import com.ulsa.deportes.ui.teamsSection.enrollment.network.EnrollmentApi
 import com.ulsa.deportes.ui.users.network.UsersApi
@@ -60,6 +61,9 @@ object TeamsApiClient {
 
     /** La de usuarios y permisos (solo ADMIN); también lleva mi token. */
     fun createUsers(context: Context): UsersApi = retrofit(context).create(UsersApi::class.java)
+
+    /** La de horario, alumnos y planes; también lleva mi token. */
+    fun createAcademic(context: Context): AcademicApi = retrofit(context).create(AcademicApi::class.java)
 
     // Lo separé para no repetir esta configuración en las dos.
     private fun retrofit(context: Context): Retrofit {

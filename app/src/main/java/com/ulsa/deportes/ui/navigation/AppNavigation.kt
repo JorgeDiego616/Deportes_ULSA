@@ -60,6 +60,9 @@ import com.ulsa.deportes.ui.teamsSection.APIRequest.view.ApiRequestView
 import com.ulsa.deportes.ui.teamsSection.enrollment.view.TeamEnrollmentView
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.view.TeamsAdminView
 import com.ulsa.deportes.ui.users.view.UsersView
+import com.ulsa.deportes.ui.academics.view.ScheduleView
+import com.ulsa.deportes.ui.academics.view.StudentsView
+import com.ulsa.deportes.ui.academics.view.PlansView
 import com.ulsa.deportes.ui.teamsSection.teamsHome.view.teamsHomeView
 
 /** Ruta interna (no es tab) para la pantalla de creación de QR. */
@@ -72,6 +75,12 @@ private const val TEAMS_ADMIN_ROUTE = "teams_admin"
 private const val SCAN_ROUTE = "scan_qr"
 /** Ruta de la pantalla donde el ADMIN cambia roles y permisos. */
 private const val USERS_ROUTE = "users"
+/** Ruta del horario semanal. */
+private const val SCHEDULE_ROUTE = "schedule"
+/** Ruta de la lista de alumnos para asignarles carrera. */
+private const val STUDENTS_ROUTE = "students"
+/** Ruta de los planes académicos y sus periodos. */
+private const val PLANS_ROUTE = "plans"
 /** Ruta interna para la pantalla de registro a eventos. */
 private const val REGISTRATION_ROUTE = "registration_screen/{eventId}"
 /** Ruta para la pantalla de registro de usuario. */
@@ -282,6 +291,9 @@ private fun TabsScaffold(
                     onNavigateToQr = { navController.navigate(QR_ROUTE) },
                     onNavigateToScan = { navController.navigate(SCAN_ROUTE) },
                     onNavigateToUsers = { navController.navigate(USERS_ROUTE) },
+                    onNavigateToSchedule = { navController.navigate(SCHEDULE_ROUTE) },
+                    onNavigateToStudents = { navController.navigate(STUDENTS_ROUTE) },
+                    onNavigateToPlans = { navController.navigate(PLANS_ROUTE) },
                     onEditEvent = { event -> navController.navigate("qr_screen/${event.eventId}") },
                     onRegisterToEvent = { event ->
                         navController.navigate("registration_screen/${event.eventId}")
@@ -292,6 +304,24 @@ private fun TabsScaffold(
                 QrScreenView(onBack = { navController.popBackStack() })
             }
             // Igual que en las otras: si mi sesión venció, me manda al login.
+            composable(SCHEDULE_ROUTE) {
+                ScheduleView(
+                    onBack = { navController.popBackStack() },
+                    onSessionExpired = onLogout
+                )
+            }
+            composable(STUDENTS_ROUTE) {
+                StudentsView(
+                    onBack = { navController.popBackStack() },
+                    onSessionExpired = onLogout
+                )
+            }
+            composable(PLANS_ROUTE) {
+                PlansView(
+                    onBack = { navController.popBackStack() },
+                    onSessionExpired = onLogout
+                )
+            }
             composable(USERS_ROUTE) {
                 UsersView(
                     onBack = { navController.popBackStack() },
