@@ -83,7 +83,9 @@ class EventPreferences(context: Context) {
         return if (json.isNullOrBlank()) {
             emptyList()
         } else {
-            gson.fromJson(json, listType)
+            // Quito los eventos de cuando usaba datos simulados, porque no existen en el servidor.
+            val events: List<EventResponse> = gson.fromJson(json, listType)
+            events.filter { !it.qrToken.startsWith("mock.") }
         }
     }
 

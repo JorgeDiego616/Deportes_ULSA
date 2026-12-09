@@ -42,6 +42,7 @@ interface AuthRepository {
     suspend fun register(
         matricula: String,
         nombre: String,
+        apellido: String, // lo agregué porque el backend ya no registra a nadie sin apellido
         email: String,
         password: String
     ): Result<RegisterResult>

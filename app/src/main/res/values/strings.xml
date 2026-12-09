@@ -39,7 +39,9 @@
     <string name="register_title">CREATE ACCOUNT</string>
     <string name="register_subtitle">Sign up to access the sports community</string>
     <string name="register_matricula_label">Student ID</string>
-    <string name="register_name_label">Full name</string>
+    <!-- Separé el nombre y el apellido porque el backend los pide por separado -->
+    <string name="register_name_label">First name</string>
+    <string name="register_last_name_label">Last name</string>
     <string name="register_email_label">Email</string>
     <string name="register_password_label">Password</string>
     <string name="register_show_password">Show password</string>
@@ -49,7 +51,8 @@
     <string name="register_have_account">Already have an account? </string>
     <string name="register_login_link">Log in</string>
     <string name="register_error_matricula_required">Student ID is required</string>
-    <string name="register_error_name_required">Name is required</string>
+    <string name="register_error_name_required">First name is required</string>
+    <string name="register_error_last_name_required">Last name is required</string>
     <string name="register_error_email_required">Email is required</string>
     <string name="register_error_email_invalid">Email format is invalid</string>
     <string name="register_error_password_required">Password is required</string>
@@ -214,6 +217,9 @@
     <string name="qr_capacity">Capacity (spots)</string>
     <string name="qr_validation_incomplete">Complete all fields to enable QR creation</string>
     <string name="qr_validation_complete">All fields complete. Press the button to generate your access pass.</string>
+    <!-- Aviso al editar: mi servidor todavía no deja cambiar los demás campos -->
+    <string name="qr_edit_hint">You can only change the title, type and venue.</string>
+    <string name="qr_validation_capacity">Capacity must be between 1 and 100,000</string>
     <string name="qr_sold_out">Sold out</string>
     <string name="qr_spots_available">Available spots: %1$d / %2$d</string>
     <string name="qr_section_event_title">Event</string>
@@ -286,10 +292,33 @@
     <string name="registration_cd_event">Event</string>
     <string name="registration_cd_success">Success</string>
 
+    <!-- Textos de mi pantalla para escanear QR -->
+    <string name="scan_title">Scan QR</string>
+    <string name="scan_choose_event">Choose an event</string>
+    <string name="scan_no_events">You don\'t have any events to scan yet.</string>
+    <string name="scan_retry">Try again</string>
+    <string name="scan_button">Scan</string>
+    <string name="scan_next">Scan next</string>
+    <string name="scan_prompt">Point the camera at the attendee\'s QR code</string>
+    <string name="scan_granted">Access granted</string>
+    <string name="scan_denied">Access denied</string>
+    <string name="scan_failed">Couldn\'t check the QR code</string>
+    <string name="scan_invalid">This QR code is not valid.</string>
+    <string name="scan_camera_permission">Allow camera access in Settings to scan QR codes.</string>
+    <string name="scan_session_expired">Your session has expired. Log in again.</string>
+    <string name="scan_error_not_owner">Only the person who created the event or an ADMIN can scan its QR codes.</string>
+
     <!-- ViewModel errors -->
     <string name="error_no_connection">Could not connect. Check your connection and try again.</string>
     <string name="error_server">Server error.</string>
     <string name="error_server_code">Server error (%1$d).</string>
     <string name="error_loading_home">Error loading the sports center</string>
+    <!-- Mensajes para los errores que me puede regresar el servidor con los QR -->
+    <string name="error_qr_invalid_data">Check the details. The event may have already ended.</string>
+    <string name="error_session_expired">Your session has expired. Log out and log in again.</string>
+    <string name="error_qr_no_permission">You don\'t have permission to create events.</string>
+    <string name="error_qr_sold_out">There are no spots left for this event.</string>
+    <string name="error_qr_invalid_time">The event must end after it starts and can\'t be in the past.</string>
+    <string name="error_event_not_owner">Only the person who created this event can edit it.</string>
     <string name="error_creating_qr">Error creating the QR</string>
 </resources>

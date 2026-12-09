@@ -54,12 +54,17 @@ import com.ulsa.deportes.ui.onboarding.viewmodel.OnboardingViewModel
 import com.ulsa.deportes.ui.profileSection.profileHome.view.profileHomeView
 import com.ulsa.deportes.ui.qrSection.qrHome.view.QrScreenView
 import com.ulsa.deportes.ui.qrSection.qrHome.view.RegistrationScreenView
+import com.ulsa.deportes.ui.qrSection.qrScan.view.ScanScreenView
 import com.ulsa.deportes.ui.details.view.*
 import com.ulsa.deportes.ui.teamsSection.APIRequest.view.ApiRequestView
 import com.ulsa.deportes.ui.teamsSection.teamsHome.view.teamsHomeView
 
 /** Ruta interna (no es tab) para la pantalla de creación de QR. */
 private const val QR_ROUTE = "qr_screen"
+/** La misma pantalla, pero abierta para editar el evento que le mando. */
+private const val EDIT_EVENT_ROUTE = "qr_screen/{eventId}"
+/** Ruta de la pantalla para escanear los pases. */
+private const val SCAN_ROUTE = "scan_qr"
 /** Ruta interna para la pantalla de registro a eventos. */
 private const val REGISTRATION_ROUTE = "registration_screen/{eventId}"
 /** Ruta para la pantalla de registro de usuario. */
@@ -169,7 +174,10 @@ fun AppNavigation() {
         }
 
         composable("tabs") {
-            val logoutViewModel: LogoutViewModel = viewModel()
+            // Le paso el mismo authRepository del login para que pueda cerrar mi sesión en el servidor.
+            val logoutViewModel: LogoutViewModel = viewModel(
+                factory = LogoutViewModel.Factory(application, authRepository)
+            )
             TabsScaffold(
                 onLogout = {
                     logoutViewModel.logout {
@@ -256,6 +264,8 @@ private fun TabsScaffold(
                 profileHomeView(
                     onLogout = onLogout,
                     onNavigateToQr = { navController.navigate(QR_ROUTE) },
+                    onNavigateToScan = { navController.navigate(SCAN_ROUTE) },
+                    onEditEvent = { event -> navController.navigate("qr_screen/${event.eventId}") },
                     onRegisterToEvent = { event ->
                         navController.navigate("registration_screen/${event.eventId}")
                     }
@@ -263,6 +273,23 @@ private fun TabsScaffold(
             }
             composable(QR_ROUTE) {
                 QrScreenView(onBack = { navController.popBackStack() })
+            }
+            // Si mi sesión ya venció, cierro sesión para que me mande al login.
+            composable(SCAN_ROUTE) {
+                ScanScreenView(
+                    onBack = { navController.popBackStack() },
+                    onSessionExpired = onLogout
+                )
+            }
+            // Cuando toco el lápiz en mi perfil, entro directo a editar ese evento.
+            composable(
+                route = EDIT_EVENT_ROUTE,
+                arguments = listOf(navArgument("eventId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                QrScreenView(
+                    eventIdToEdit = backStackEntry.arguments?.getString("eventId"),
+                    onBack = { navController.popBackStack() }
+                )
             }
             composable(
                 route = REGISTRATION_ROUTE,

@@ -119,6 +119,37 @@ fun EventFormData.getFormattedDate(): String =
 fun EventFormData.getFormattedTimeRange(): String =
     "${startTime.format(DateTimeFormatter.ofPattern("HH:mm"))} - ${endTime.format(DateTimeFormatter.ofPattern("HH:mm"))}"
 
+/**
+ * Al crear un evento, el servidor me regresa sus datos y el código de su QR. Aquí los acomodo
+ * como los usa mi pantalla de QR.
+ */
+fun EventResponse.toQrResponse(): CreateQrResponse {
+    val campus = ZoneId.of("America/Mexico_City")
+    val day = LocalDate.parse(date)
+    return CreateQrResponse(
+        ticketId = eventId,
+        qr = QrInfo(token = qrToken),
+        ticket = TicketInfo(status = TicketStatus.ACTIVE),
+        eventSummary = EventSummary(
+            title = title,
+            category = category.name,
+            venue = venue,
+            startsAt = "${date}T$startTime"
+        ),
+        userSummary = UserSummary(
+            studentName = organizerName,
+            studentId = organizerId,
+            faculty = organizerFaculty
+        ),
+        accessRules = AccessRules(
+            // Es la puerta que el servidor les pone a todos los eventos.
+            entryGate = "Puerta principal",
+            validFrom = createdAt,
+            validUntil = day.atTime(LocalTime.parse(endTime)).atZone(campus).toInstant().toString()
+        )
+    )
+}
+
 fun EventResponse.getFormattedDate(): String {
     return try {
         LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE)

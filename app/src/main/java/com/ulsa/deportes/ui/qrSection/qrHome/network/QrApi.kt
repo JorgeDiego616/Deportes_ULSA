@@ -1,8 +1,12 @@
 package com.ulsa.deportes.ui.qrSection.qrHome.network
 
+import com.ulsa.deportes.ApiConfig
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CapacityStatus
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrRequest
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrResponse
+import com.ulsa.deportes.ui.qrSection.qrHome.model.EventRequest
+import com.ulsa.deportes.ui.qrSection.qrHome.model.EventResponse
+import com.ulsa.deportes.ui.qrSection.qrScan.network.CheckInApi
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -14,28 +18,39 @@ import retrofit2.http.Path
 /**
  * Contrato de red del módulo de QR.
  *
- * NOTA: hoy el backend (UlsaHub) NO expone estos endpoints y su gateway habla
- * GraphQL, no REST. Esta interfaz deja el contrato listo para cuando existan.
- * Mientras tanto, [QrDependencies.USE_MOCK] sirve datos simulados.
+ * Mi backend ya tiene estas rutas REST en el gateway, así que las uso directo.
+ * Si quiero probar sin internet, [QrDependencies.USE_MOCK] me da datos simulados.
  */
 interface QrApi {
     @POST("qr")
     suspend fun createQr(@Body request: CreateQrRequest): CreateQrResponse
+
+    // Con esta ruta creo el evento, porque "qr" no me deja mandar la capacidad ni la hora de fin.
+    @POST("events")
+    suspend fun createEvent(@Body request: EventRequest): EventResponse
+
+    @GET("events/{eventId}")
+    suspend fun getEvent(@Path("eventId") eventId: String): EventResponse
 
     @GET("events/{eventId}/capacity")
     suspend fun getCapacity(@Path("eventId") eventId: String): CapacityStatus
 }
 
 /**
- * Cliente Retrofit real, apuntando al MISMO host/puerto que el login (el gateway
- * de Apollo en http://10.0.2.2:4000/). Adjunta el token de sesión del login como
+ * Cliente Retrofit real, apuntando al MISMO servidor que el login. Adjunta el token de sesión del login como
  * Authorization: Bearer, leyéndolo de [com.ulsa.deportes.ui.auth.data.SessionPreferences].
  */
 object QrApiClient {
 
-    private const val BASE_URL = "http://10.0.2.2:4000/"
+    fun create(sessionToken: () -> String?): QrApi =
+        retrofit(sessionToken).create(QrApi::class.java)
 
-    fun create(sessionToken: () -> String?): QrApi {
+    /** La del escáner; usa la misma dirección y el mismo token. */
+    fun createCheckIn(sessionToken: () -> String?): CheckInApi =
+        retrofit(sessionToken).create(CheckInApi::class.java)
+
+    // Lo separé para no repetir esta configuración en las dos.
+    private fun retrofit(sessionToken: () -> String?): Retrofit {
         val client = OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val token = sessionToken()
@@ -49,10 +64,10 @@ object QrApiClient {
             .build()
 
         return Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            // Uso la misma dirección que el login, así solo la cambio en ApiConfig.
+            .baseUrl(ApiConfig.gatewayUrl)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(QrApi::class.java)
     }
 }

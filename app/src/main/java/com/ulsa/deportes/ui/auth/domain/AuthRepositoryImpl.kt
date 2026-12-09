@@ -28,6 +28,7 @@ class AuthRepositoryImpl(private val application: Application) : AuthRepository 
             "            id\n" +
             "            matricula\n" +
             "            nombre\n" +
+            "            apellido\n" +
             "            email\n" +
             "            rol\n" +
             "            activo\n" +
@@ -35,11 +36,13 @@ class AuthRepositoryImpl(private val application: Application) : AuthRepository 
             "    }\n" +
             "}"
 
-    private val registerMutation = "mutation RegistrarUsuario(\$matricula: String!, \$nombre: String!, \$email: String!, \$password: String!, \$rol: String!) {\n" +
-            "    registrarUsuario(matricula: \$matricula, nombre: \$nombre, email: \$email, password: \$password, rol: \$rol) {\n" +
+    // Agregué el apellido: si no lo mando, el backend rechaza el registro.
+    private val registerMutation = "mutation RegistrarUsuario(\$matricula: String!, \$nombre: String!, \$apellido: String!, \$email: String!, \$password: String!, \$rol: String!) {\n" +
+            "    registrarUsuario(matricula: \$matricula, nombre: \$nombre, apellido: \$apellido, email: \$email, password: \$password, rol: \$rol) {\n" +
             "        id\n" +
             "        matricula\n" +
             "        nombre\n" +
+            "        apellido\n" +
             "        email\n" +
             "        rol\n" +
             "        activo\n" +
@@ -76,6 +79,9 @@ class AuthRepositoryImpl(private val application: Application) : AuthRepository 
             }
         } catch (e: java.net.SocketTimeoutException) {
             Result.failure(AuthRepository.AuthError.NetworkError(application.getString(R.string.auth_error_server_not_running)))
+        } catch (e: retrofit2.HttpException) {
+            // Aquí el servidor sí contestó, pero con error; no es que me falte internet.
+            Result.failure(AuthRepository.AuthError.UnknownError(application.getString(R.string.auth_error_unexpected_response)))
         } catch (e: Exception) {
             Result.failure(AuthRepository.AuthError.NetworkError(application.getString(R.string.auth_error_no_connection)))
         }
@@ -84,6 +90,7 @@ class AuthRepositoryImpl(private val application: Application) : AuthRepository 
     override suspend fun register(
         matricula: String,
         nombre: String,
+        apellido: String,
         email: String,
         password: String
     ): Result<AuthRepository.RegisterResult> {
@@ -92,6 +99,7 @@ class AuthRepositoryImpl(private val application: Application) : AuthRepository 
             variables = mapOf(
                 "matricula" to matricula.trim(),
                 "nombre" to nombre.trim(),
+                "apellido" to apellido.trim(),
                 "email" to email.trim(),
                 "password" to password,
                 "rol" to defaultRole
@@ -103,12 +111,10 @@ class AuthRepositoryImpl(private val application: Application) : AuthRepository 
 
             val errors = response.errors
             if (errors != null && errors.isNotEmpty()) {
-                val fieldErrors = parseFieldErrors(errors)
-                val firstMessage = errors.first().message
-                val mappedError = mapServerError(firstMessage)
+                // El backend ya me manda el mensaje listo, así que lo muestro tal cual.
                 Result.failure(AuthRepository.AuthError.ServerError(
-                    message = mappedError.message,
-                    fieldErrors = fieldErrors
+                    message = errors.first().message,
+                    fieldErrors = parseFieldErrors(errors)
                 ))
             } else {
                 val usuario = response.data?.registrarUsuario
@@ -128,60 +134,40 @@ class AuthRepositoryImpl(private val application: Application) : AuthRepository 
             }
         } catch (e: java.net.SocketTimeoutException) {
             Result.failure(AuthRepository.AuthError.NetworkError(application.getString(R.string.auth_error_server_not_running)))
+        } catch (e: retrofit2.HttpException) {
+            // Aquí el servidor sí contestó, pero con error; no es que me falte internet.
+            Result.failure(AuthRepository.AuthError.UnknownError(application.getString(R.string.auth_error_unexpected_response)))
         } catch (e: Exception) {
             Result.failure(AuthRepository.AuthError.NetworkError(application.getString(R.string.auth_error_no_connection)))
         }
     }
 
+    // Busco los textos en inglés porque así los manda ahora el backend. Solo lo uso en el login.
     private fun mapServerError(message: String): AuthRepository.AuthError {
-        val emailExists = application.getString(R.string.auth_error_email_exists)
-        val matriculaExists = application.getString(R.string.auth_error_matricula_exists)
         return when {
-            message.contains("Credenciales inválidas", ignoreCase = true) ->
+            message.contains("Invalid email or password", ignoreCase = true) ->
                 AuthRepository.AuthError.InvalidCredentials(
                     application.getString(R.string.auth_error_invalid_credentials)
                 )
-            message.contains("deshabilitado", ignoreCase = true) ->
+            message.contains("account is disabled", ignoreCase = true) ->
                 AuthRepository.AuthError.AccountDisabled(
                     application.getString(R.string.auth_error_disabled_account)
                 )
-            message.contains("ya existe", ignoreCase = true) ->
-                AuthRepository.AuthError.ServerError(emailExists, mapOf("email" to emailExists))
-            message.contains("ya registrado", ignoreCase = true) ->
-                AuthRepository.AuthError.ServerError(emailExists, mapOf("email" to emailExists))
-            message.contains("matrícula", ignoreCase = true) ->
-                AuthRepository.AuthError.ServerError(matriculaExists, mapOf("matricula" to matriculaExists))
-            message.contains("matricula", ignoreCase = true) ->
-                AuthRepository.AuthError.ServerError(matriculaExists, mapOf("matricula" to matriculaExists))
             else -> AuthRepository.AuthError.UnknownError(message)
         }
     }
 
+    // Cambio el nombre que usa el backend por el de mi casilla. Si el error no es de una casilla
+    // no lo meto al mapa, y así el ViewModel lo muestra como mensaje general.
     private fun parseFieldErrors(errors: List<com.ulsa.deportes.ui.auth.model.GraphQLError>): Map<String, String> {
         val fieldErrors = mutableMapOf<String, String>()
         for (error in errors) {
-            val message = error.message
-            when {
-                message.contains("email", ignoreCase = true) || message.contains("correo", ignoreCase = true) -> {
-                    fieldErrors["email"] = if (fieldErrors.containsKey("email"))
-                        "${fieldErrors["email"]}\n$message" else message
-                }
-                message.contains("matrícula", ignoreCase = true) || message.contains("matricula", ignoreCase = true) -> {
-                    fieldErrors["matricula"] = if (fieldErrors.containsKey("matricula"))
-                        "${fieldErrors["matricula"]}\n$message" else message
-                }
-                message.contains("nombre", ignoreCase = true) -> {
-                    fieldErrors["nombre"] = if (fieldErrors.containsKey("nombre"))
-                        "${fieldErrors["nombre"]}\n$message" else message
-                }
-                message.contains("password", ignoreCase = true) || message.contains("contraseña", ignoreCase = true) -> {
-                    fieldErrors["password"] = if (fieldErrors.containsKey("password"))
-                        "${fieldErrors["password"]}\n$message" else message
-                }
-                else -> {
-                    fieldErrors["general"] = if (fieldErrors.containsKey("general"))
-                        "${fieldErrors["general"]}\n$message" else message
-                }
+            when (error.extensions?.field) {
+                "student_id" -> fieldErrors["matricula"] = error.message
+                "first_name" -> fieldErrors["nombre"] = error.message
+                "last_name" -> fieldErrors["apellido"] = error.message
+                "email" -> fieldErrors["email"] = error.message
+                "password" -> fieldErrors["password"] = error.message
             }
         }
         return fieldErrors

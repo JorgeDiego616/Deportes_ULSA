@@ -62,7 +62,9 @@ class QrPreferences(context: Context) {
         return if (json.isNullOrBlank()) {
             emptyList()
         } else {
-            gson.fromJson(json, listType)
+            // Quito los QR simulados que ya tenía guardados, porque no sirven para entrar.
+            val qrs: List<CreateQrResponse> = gson.fromJson(json, listType)
+            qrs.filter { !it.qr.token.startsWith("mock.") }
         }
     }
 

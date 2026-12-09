@@ -2,39 +2,48 @@ package com.ulsa.deportes.ui.auth.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import com.ulsa.deportes.ui.auth.data.SessionPreferences
+import androidx.lifecycle.viewModelScope
+import com.ulsa.deportes.ui.auth.domain.AuthRepository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val LOGOUT_TIMEOUT_MS = 3000L
 
 /**
  * ViewModel para cerrar sesión.
  *
- * El backend actual (GraphQL + JWT stateless) no expone ninguna mutation de
- * logout — solo `login` y `registrarUsuario` (ver `schema.graphql` del servicio
- * de seguridad). Por eso cerrar sesión es 100% del lado del cliente: se borra
- * el token guardado en el dispositivo y punto.
- *
- * El JWT en sí sigue siendo técnicamente válido en el servidor hasta que expira
- * por su cuenta (8h, ver `expiresIn: '8h'` en el resolver de login) — no hay
- * forma de "revocarlo" antes sin agregar soporte de logout al backend (ver nota
- * al final del archivo si en algún momento se necesita esa versión más segura).
+ * Antes solo borraba el token del celular y mi sesión seguía viva en el servidor.
+ * Ahora uso [AuthRepository.logout], que le avisa al backend y también borra el token.
  */
-class LogoutViewModel(application: Application) : AndroidViewModel(application) {
+class LogoutViewModel(
+    application: Application,
+    private val authRepository: AuthRepository
+) : AndroidViewModel(application) {
 
-    private val session = SessionPreferences(application)
+    private var isLoggingOut = false
 
-    /**
-     * Cierra la sesión local al instante e invoca [onLoggedOut] (para navegar
-     * a "login"). No hay llamada de red: no hay nada que avisarle al servidor.
-     */
+    /** Cierra la sesión e invoca [onLoggedOut] (para navegar a "login"). */
     fun logout(onLoggedOut: () -> Unit) {
-        session.clearSession()
-        onLoggedOut()
+        if (isLoggingOut) return // así no se repite si toco el botón dos veces
+        isLoggingOut = true
+
+        viewModelScope.launch {
+            // Espero máximo 3 segundos: si no hay internet, igual me deja salir y borra el token.
+            withTimeoutOrNull(LOGOUT_TIMEOUT_MS) { authRepository.logout() }
+            onLoggedOut()
+        }
+    }
+
+    class Factory(
+        private val application: Application,
+        private val authRepository: AuthRepository
+    ) : androidx.lifecycle.ViewModelProvider.Factory {
+        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(LogoutViewModel::class.java)) {
+                @Suppress("UNCHECKED_CAST")
+                return LogoutViewModel(application, authRepository) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class")
+        }
     }
 }
-
-/*
- * Si en el futuro el equipo agrega una mutation `logout` real al backend
- * (invalidando el token en Redis, por ejemplo), este ViewModel volvería a
- * necesitar una llamada de red "best-effort" en segundo plano, igual al
- * patrón que tenía antes con el backend de Django (logoutScope +
- * viewModelScope aparte, para que la navegación no cancele la petición).
- */

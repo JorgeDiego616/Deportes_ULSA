@@ -4,7 +4,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -42,6 +44,7 @@ fun RegisterScreenView(
     val uiState by viewModel.uiState.collectAsState()
     var matricula by remember { mutableStateOf("") }
     var nombre by remember { mutableStateOf("") }
+    var apellido by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -56,10 +59,13 @@ fun RegisterScreenView(
             .background(SportWhite)
     ) {
         Column(
+            // Con una casilla más ya no cabe todo en pantallas chicas, por eso le puse scroll.
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
-                .systemBarsPadding(),
+                .systemBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -149,6 +155,36 @@ fun RegisterScreenView(
 
             if (uiState.fieldErrors["nombre"] != null) {
                 ErrorText(uiState.fieldErrors["nombre"]!!)
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Casilla del apellido: es igual que la del nombre, porque el backend los pide separados.
+            OutlinedTextField(
+                value = apellido,
+                onValueChange = {
+                    apellido = it
+                    viewModel.clearFieldError("apellido")
+                },
+                label = { Text(stringResource(R.string.register_last_name_label), fontWeight = FontWeight.SemiBold) },
+                singleLine = true,
+                enabled = !uiState.isLoading,
+                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = {
+                    Icon(Icons.Default.Person, contentDescription = null, tint = SportBlueStrong)
+                },
+                shape = RoundedCornerShape(12.dp),
+                isError = uiState.fieldErrors.containsKey("apellido"),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = SportBlueStrong,
+                    unfocusedBorderColor = SportBlueStrong.copy(alpha = 0.5f),
+                    focusedLabelColor = SportBlueStrong,
+                    cursorColor = SportBlueStrong
+                )
+            )
+
+            if (uiState.fieldErrors["apellido"] != null) {
+                ErrorText(uiState.fieldErrors["apellido"]!!)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -245,7 +281,7 @@ fun RegisterScreenView(
 
             // Register Button
             Button(
-                onClick = { viewModel.register(matricula, nombre, email, password) },
+                onClick = { viewModel.register(matricula, nombre, apellido, email, password) },
                 enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()

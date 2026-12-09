@@ -94,6 +94,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QrScreenView(
+    eventIdToEdit: String? = null,
     onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -121,7 +122,10 @@ fun QrScreenView(
     var showEditDialog by remember { mutableStateOf(false) }
     var showExistingQrDialog by remember { mutableStateOf(false) }
     var selectedQrForView by remember { mutableStateOf<CreateQrResponse?>(null) }
-    var editingEvent by remember { mutableStateOf<CreateQrResponse?>(null) }
+    // Si vengo del lápiz de mi perfil, empiezo editando ese evento.
+    var editingEvent by remember {
+        mutableStateOf<CreateQrResponse?>(existingEventList.find { it.ticketId == eventIdToEdit })
+    }
     var itemToDelete by remember { mutableStateOf<CreateQrResponse?>(null) }
     var showForm by remember { mutableStateOf(false) }
 
@@ -155,6 +159,8 @@ fun QrScreenView(
     var venueExpanded by remember { mutableStateOf(false) }
 
     // Validación del formulario - todos los campos requeridos
+    // La capacidad la reviso aparte, porque si la borro el formulario se queda con el número anterior.
+    val isCapacityValid = capacityText.toIntOrNull() in 1..100000
     val isFormValid = remember(form) {
         form.organizerName.isNotBlank() &&
         form.organizerId.isNotBlank() &&
@@ -163,7 +169,7 @@ fun QrScreenView(
         form.category != null &&
         form.venue.isNotBlank() &&
         form.capacity > 0
-    }
+    } && isCapacityValid
 
     // Observar éxito en la generación o actualización del QR/evento
     LaunchedEffect(state) {
@@ -174,25 +180,19 @@ fun QrScreenView(
                 val eventsBefore = eventPreferences.getEventList()
                 val qrsBefore = qrPreferences.getQrList()
 
-                val eventResponse = com.ulsa.deportes.ui.qrSection.qrHome.model.EventResponse(
-                    eventId = targetId,
+                // Solo cambio lo que el servidor deja editar; la fecha y la capacidad se quedan igual.
+                val eventResponse = eventsBefore.find { it.eventId == targetId }?.copy(
                     title = form.title,
                     category = form.category,
                     venue = form.venue,
-                    date = form.date.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE),
-                    startTime = form.startTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
-                    endTime = form.endTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
-                    organizerName = form.organizerName,
-                    organizerId = form.organizerId,
-                    organizerFaculty = form.organizerFaculty,
-                    capacity = form.capacity,
-                    qrToken = currentState.data.qr.token,
-                    createdAt = java.time.Instant.now().toString()
+                    qrToken = currentState.data.qr.token
                 )
 
                 eventPreferences.saveOrganizerDefaults(form.organizerName, form.organizerId, form.organizerFaculty)
-                val savedEvent = eventPreferences.saveEvent(eventResponse)
-                val savedQr = qrPreferences.saveQr(currentState.data)
+                // Si el id cambió, el servidor no editó mi evento y no debo guardar esa respuesta.
+                val isSameEvent = currentState.data.ticketId == targetId
+                val savedEvent = isSameEvent && eventResponse != null && eventPreferences.saveEvent(eventResponse)
+                val savedQr = isSameEvent && qrPreferences.saveQr(currentState.data)
 
                 if (savedEvent && savedQr) {
                     existingEventList = qrPreferences.getQrList()
@@ -211,6 +211,13 @@ fun QrScreenView(
                 createdQrData = currentState.data
                 showForm = true
             }
+        } else if (currentState is QrUiState.Error) {
+            // Antes no mostraba nada si fallaba, porque los datos simulados nunca daban error.
+            android.widget.Toast.makeText(
+                context,
+                context.getString(currentState.messageRes, *currentState.formatArgs.toTypedArray()),
+                android.widget.Toast.LENGTH_LONG
+            ).show()
         }
     }
 
@@ -219,30 +226,30 @@ fun QrScreenView(
         editingEvent?.let { qr ->
             val eventSummary = qr.eventSummary
             val userSummary = qr.userSummary
-            val accessRules = qr.accessRules
-            
+            // Los datos completos (fecha, horas y capacidad) los saco del evento que guardé.
+            val savedEvent = eventPreferences.getEventList().find { it.eventId == qr.ticketId }
+
             val dateFormatter = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
             val timeFormatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
-            val isoDateFormatter = java.time.format.DateTimeFormatter.ISO_LOCAL_DATE
-            
+
             val parsedDate = try {
-                java.time.LocalDate.parse(eventSummary.startsAt, isoDateFormatter)
+                java.time.LocalDate.parse(savedEvent?.date ?: eventSummary.startsAt.substringBefore("T"))
             } catch (e: Exception) {
                 java.time.LocalDate.now().plusDays(7)
             }
-            
+
             val parsedStartTime = try {
-                java.time.LocalTime.parse(accessRules.validFrom, timeFormatter)
+                java.time.LocalTime.parse(savedEvent?.startTime, timeFormatter)
             } catch (e: Exception) {
                 java.time.LocalTime.of(18, 0)
             }
-            
+
             val parsedEndTime = try {
-                java.time.LocalTime.parse(accessRules.validUntil, timeFormatter)
+                java.time.LocalTime.parse(savedEvent?.endTime, timeFormatter)
             } catch (e: Exception) {
                 java.time.LocalTime.of(20, 0)
             }
-            
+
             val category = EventCategory.values().find { it.name == eventSummary.category } ?: EventCategory.DEPORTIVO
             
             form = EventFormData(
@@ -255,17 +262,18 @@ fun QrScreenView(
                 date = parsedDate,
                 startTime = parsedStartTime,
                 endTime = parsedEndTime,
-                capacity = 100,
+                capacity = savedEvent?.capacity ?: 100,
                 eventId = qr.ticketId
             )
             
             dateText = parsedDate.format(dateFormatter)
             startTimeText = parsedStartTime.format(timeFormatter)
             endTimeText = parsedEndTime.format(timeFormatter)
-            capacityText = "100"
-            
-            qrCreated = true
-            createdQrData = qr
+            capacityText = form.capacity.toString()
+
+            // Aquí estaba en true y por eso nunca se abría el formulario para editar.
+            qrCreated = false
+            createdQrData = null
             showForm = true
         }
     }
@@ -276,7 +284,7 @@ fun QrScreenView(
                 title = { 
                     Text(
                         when {
-                            qrCreated && editingEvent != null -> stringResource(R.string.qr_title_edit)
+                            editingEvent != null -> stringResource(R.string.qr_title_edit)
                             qrCreated -> stringResource(R.string.qr_title_created)
                             selectedQrForView != null -> stringResource(R.string.qr_title_view)
                             hasAnyQr -> stringResource(R.string.qr_title_your_events, existingEventList.size)
@@ -287,15 +295,22 @@ fun QrScreenView(
                 },
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (qrCreated && editingEvent != null) {
+                        if (editingEvent != null && eventIdToEdit != null) {
+                            // Entré desde mi perfil, así que regreso ahí y no a la lista.
+                            onBack()
+                        } else if (editingEvent != null) {
                             editingEvent = null
                             qrCreated = false
                             createdQrData = null
                             showForm = false
+                            // Cambio el id para no crear después con el del evento que estaba editando.
+                            form = form.copy(eventId = java.util.UUID.randomUUID().toString())
                         } else if (qrCreated) {
                             qrCreated = false
                             createdQrData = null
-                            showForm = false
+                            showForm = !hasAnyQr
+                            // Ese evento ya se creó, así que el siguiente necesita otro id.
+                            form = form.copy(eventId = java.util.UUID.randomUUID().toString())
                         } else if (selectedQrForView != null) {
                             selectedQrForView = null
                             showForm = false
@@ -306,7 +321,7 @@ fun QrScreenView(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = when {
-                                qrCreated && editingEvent != null -> stringResource(R.string.qr_cd_cancel_edit)
+                                editingEvent != null -> stringResource(R.string.qr_cd_cancel_edit)
                                 qrCreated -> stringResource(R.string.qr_cd_back_to_form)
                                 selectedQrForView != null -> stringResource(R.string.qr_cd_back_to_list)
                                 else -> stringResource(R.string.qr_cd_back)
@@ -415,7 +430,9 @@ fun QrScreenView(
                         }
                     }
                 }
-                hasAnyQr && !qrCreated && selectedQrForView == null && !showForm -> {
+                // Si solo estoy viendo un QR no pongo botón, porque me creaba otro evento sin querer.
+                selectedQrForView != null -> {}
+                hasAnyQr && !qrCreated && !showForm -> {
                     if (!isAtMaxLimit) {
                         Button(
                             onClick = {
@@ -478,21 +495,46 @@ fun QrScreenView(
                 else -> {
                     Button(
                         onClick = { 
-                            if (eventPreferences.isAtMaxLimit() || qrPreferences.isAtMaxLimit() || existingEventList.size >= 3) {
+                            // El límite de 3 es solo para crear; editar sí puedo aunque ya tenga los 3.
+                            if (editingEvent == null &&
+                                (eventPreferences.isAtMaxLimit() || qrPreferences.isAtMaxLimit() || existingEventList.size >= 3)
+                            ) {
                                 android.widget.Toast.makeText(
                                     context,
                                     context.getString(R.string.qr_toast_limit_reached_create),
                                     android.widget.Toast.LENGTH_LONG
                                 ).show()
                             } else if (isFormValid && state !is QrUiState.Loading) {
-                                // Convertir EventFormData a CreateQrRequest para el mock
-                                val now = java.time.Instant.now()
+                                // Uso la hora del campus para saber cuándo empieza y termina mi evento.
+                                val campus = java.time.ZoneId.of("America/Mexico_City")
+                                val startsAt = form.date.atTime(form.startTime).atZone(campus).toInstant()
+                                val endsAt = form.date.atTime(form.endTime).atZone(campus).toInstant()
+
+                                // Reviso las horas antes de mandarlas para no crear un evento que ya terminó.
+                                // Al editar no, porque la fecha y las horas no cambian.
+                                if (editingEvent == null &&
+                                    (!endsAt.isAfter(startsAt) || !endsAt.isAfter(java.time.Instant.now()))
+                                ) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        context.getString(R.string.error_qr_invalid_time),
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                    return@Button
+                                }
+
+                                // Si es nuevo lo creo completo, con la capacidad que puse en el formulario.
+                                if (editingEvent == null) {
+                                    viewModel.createEvent(form.toRequest())
+                                    return@Button
+                                }
+
                                 val request = com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrRequest(
                                     eventId = form.eventId,
                                     creationMode = com.ulsa.deportes.ui.qrSection.qrHome.model.CreationMode.STATIC_EVENT_CHECKIN,
                                     userId = null,
-                                    validFrom = now.toString(),
-                                    validUntil = now.plus(30, java.time.temporal.ChronoUnit.DAYS).toString(),
+                                    validFrom = startsAt.toString(),
+                                    validUntil = endsAt.toString(),
                                     securityConfig = com.ulsa.deportes.ui.qrSection.qrHome.model.SecurityConfig(),
                                     eventTitle = form.title,
                                     eventCategory = form.category.name,
@@ -501,10 +543,10 @@ fun QrScreenView(
                                     studentId = form.organizerId,
                                     faculty = form.organizerFaculty
                                 )
-                                viewModel.createQr(request)
+                                viewModel.updateEvent(request)
                             }
                         },
-                        enabled = isFormValid && state !is QrUiState.Loading && !isAtMaxLimit,
+                        enabled = isFormValid && state !is QrUiState.Loading && (editingEvent != null || !isAtMaxLimit),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -534,7 +576,8 @@ fun QrScreenView(
         containerColor = Color.White
     ) { innerPadding ->
         // Mostrar formulario cuando: no hay QR creado, no hay QR seleccionado, y se quiere mostrar formulario
-        if (!qrCreated && selectedQrForView == null && showForm) {
+        // También si ya borré todos, porque la pantalla quedaba vacía con el botón de crear.
+        if (!qrCreated && selectedQrForView == null && (showForm || !hasAnyQr)) {
             // FORMULARIO
             Column(
                 modifier = Modifier
@@ -545,11 +588,23 @@ fun QrScreenView(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // Al editar aviso qué se puede cambiar; los demás campos los bloqueo.
+                if (editingEvent != null) {
+                    Text(
+                        stringResource(R.string.qr_edit_hint),
+                        textAlign = TextAlign.Center,
+                        color = Color(0xFF6B7280),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                    )
+                }
+
                 // Sección 1: Datos del Administrador
                 SectionCard(title = stringResource(R.string.qr_section_organizer)) {
                     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(
                             value = form.organizerName,
+                            enabled = editingEvent == null,
                             onValueChange = { form = form.copy(organizerName = it) },
                             label = { Text(stringResource(R.string.qr_organizer_name)) },
                             singleLine = true,
@@ -564,6 +619,7 @@ fun QrScreenView(
 
                         OutlinedTextField(
                             value = form.organizerId,
+                            enabled = editingEvent == null,
                             onValueChange = { form = form.copy(organizerId = it) },
                             label = { Text(stringResource(R.string.qr_organizer_id)) },
                             singleLine = true,
@@ -578,6 +634,7 @@ fun QrScreenView(
 
                         OutlinedTextField(
                             value = form.organizerFaculty,
+                            enabled = editingEvent == null,
                             onValueChange = { form = form.copy(organizerFaculty = it) },
                             label = { Text(stringResource(R.string.qr_organizer_faculty)) },
                             singleLine = true,
@@ -702,6 +759,7 @@ fun QrScreenView(
                         // Fecha del evento (campo de texto con formato dd/MM/yyyy)
                         OutlinedTextField(
                             value = dateText,
+                            enabled = editingEvent == null,
                             onValueChange = { newValue ->
                                 // Auto-formato: insertar '/' automáticamente
                                 val digits = newValue.filter { it.isDigit() }
@@ -736,6 +794,7 @@ fun QrScreenView(
                         // Hora de inicio (campo de texto HH:mm)
                         OutlinedTextField(
                             value = startTimeText,
+                            enabled = editingEvent == null,
                             onValueChange = { newValue ->
                                 // Auto-formato: insertar ':' automáticamente
                                 val digits = newValue.filter { it.isDigit() }
@@ -770,6 +829,7 @@ fun QrScreenView(
                         // Hora de fin (campo de texto HH:mm)
                         OutlinedTextField(
                             value = endTimeText,
+                            enabled = editingEvent == null,
                             onValueChange = { newValue ->
                                 // Auto-formato: insertar ':' automáticamente
                                 val digits = newValue.filter { it.isDigit() }
@@ -804,6 +864,7 @@ fun QrScreenView(
                         // Capacidad
                         OutlinedTextField(
                             value = capacityText,
+                            enabled = editingEvent == null,
                             onValueChange = { newValue ->
                                 capacityText = newValue
                                 // Solo actualizar form si el valor es un número válido > 0
@@ -829,7 +890,10 @@ fun QrScreenView(
                 // Mensaje de validación
                 if (!isFormValid) {
                     Text(
-                        stringResource(R.string.qr_validation_incomplete),
+                        stringResource(
+                            if (isCapacityValid) R.string.qr_validation_incomplete
+                            else R.string.qr_validation_capacity
+                        ),
                         textAlign = TextAlign.Center,
                         color = Color(0xFFD32F2F),
                         style = MaterialTheme.typography.bodySmall,
@@ -946,7 +1010,7 @@ fun QrScreenView(
 
                     Spacer(modifier = Modifier.height(16.dp))
                 }
-            } else if (hasAnyQr) {
+            } else if (hasAnyQr && !qrCreated) {
                 // Lista de Eventos guardados
                 Column(
                     modifier = Modifier
@@ -1017,59 +1081,8 @@ fun QrScreenView(
                                             Text(stringResource(R.string.common_view), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
                                         }
                                         Button(
-                                            onClick = {
-                                                editingEvent = qr
-                                                val eventSummary = qr.eventSummary
-                                                val userSummary = qr.userSummary
-                                                val accessRules = qr.accessRules
-
-                                                val dateFormatter = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                                                val timeFormatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
-                                                val isoDateFormatter = java.time.format.DateTimeFormatter.ISO_LOCAL_DATE
-
-                                                val parsedDate = try {
-                                                    java.time.LocalDate.parse(eventSummary.startsAt, isoDateFormatter)
-                                                } catch (e: Exception) {
-                                                    java.time.LocalDate.now().plusDays(7)
-                                                }
-
-                                                val parsedStartTime = try {
-                                                    java.time.LocalTime.parse(accessRules.validFrom, timeFormatter)
-                                                } catch (e: Exception) {
-                                                    java.time.LocalTime.of(18, 0)
-                                                }
-
-                                                val parsedEndTime = try {
-                                                    java.time.LocalTime.parse(accessRules.validUntil, timeFormatter)
-                                                } catch (e: Exception) {
-                                                    java.time.LocalTime.of(20, 0)
-                                                }
-
-                                                val category = EventCategory.values().find { it.name == eventSummary.category } ?: EventCategory.DEPORTIVO
-
-                                                form = EventFormData(
-                                                    organizerName = userSummary?.studentName ?: context.getString(R.string.qr_default_organizer_name),
-                                                    organizerId = userSummary?.studentId ?: context.getString(R.string.qr_default_organizer_id),
-                                                    organizerFaculty = userSummary?.faculty ?: context.getString(R.string.qr_default_faculty),
-                                                    title = eventSummary.title,
-                                                    category = category,
-                                                    venue = eventSummary.venue,
-                                                    date = parsedDate,
-                                                    startTime = parsedStartTime,
-                                                    endTime = parsedEndTime,
-                                                    capacity = 100,
-                                                    eventId = qr.ticketId
-                                                )
-
-                                                dateText = parsedDate.format(dateFormatter)
-                                                startTimeText = parsedStartTime.format(timeFormatter)
-                                                endTimeText = parsedEndTime.format(timeFormatter)
-                                                capacityText = "100"
-
-                                                qrCreated = false
-                                                createdQrData = null
-                                                showForm = true
-                                            },
+                                            // El formulario se llena arriba, cuando cambia editingEvent.
+                                            onClick = { editingEvent = qr },
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = Color(0xFF1A73E8),
                                                 contentColor = Color.White

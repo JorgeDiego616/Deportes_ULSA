@@ -9,6 +9,8 @@ import org.json.JSONObject
 
 private const val KEY_TOKEN = "auth_token"
 private const val KEY_USERNAME = "auth_username"
+// Los roles a los que mi servidor sí les deja crear eventos.
+private val EVENT_ROLES = setOf("ADMIN", "PROFESOR", "ENTRENADOR", "COORDINADOR", "BECARIO")
 private const val SECURE_PREFS_NAME = "secure_auth_prefs"
 
 /**
@@ -62,6 +64,19 @@ class SessionPreferences(context: Context) {
             val exp = payload.getLong("exp")
             val now = System.currentTimeMillis() / 1000
             exp > now
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Veo el rol que viene en mi token para saber si muestro el botón de crear eventos.
+     * Si no lo puedo leer, mejor no lo muestro.
+     */
+    fun canCreateEvents(): Boolean {
+        val token = accessToken() ?: return false
+        return try {
+            decodeJwtPayload(token).getString("rol") in EVENT_ROLES
         } catch (_: Exception) {
             false
         }

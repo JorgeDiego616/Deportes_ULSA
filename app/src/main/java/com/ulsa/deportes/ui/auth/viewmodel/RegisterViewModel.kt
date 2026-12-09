@@ -20,8 +20,9 @@ class RegisterViewModel(
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
 
-    fun register(matricula: String, nombre: String, email: String, password: String) {
-        val validationError = validateFields(matricula, nombre, email, password)
+    // Agregué el apellido porque el backend lo pide para crear la cuenta.
+    fun register(matricula: String, nombre: String, apellido: String, email: String, password: String) {
+        val validationError = validateFields(matricula, nombre, apellido, email, password)
         if (validationError != null) {
             _uiState.update { it.copy(
                 isLoading = false,
@@ -33,7 +34,7 @@ class RegisterViewModel(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, generalError = null, fieldErrors = emptyMap()) }
-            val result = authRepository.register(matricula, nombre, email, password)
+            val result = authRepository.register(matricula, nombre, apellido, email, password)
 
             result.fold(
                 onSuccess = {
@@ -67,12 +68,14 @@ class RegisterViewModel(
     private fun validateFields(
         matricula: String,
         nombre: String,
+        apellido: String,
         email: String,
         password: String
     ): String? {
         val app = getApplication<Application>()
         if (matricula.isBlank()) return app.getString(R.string.register_error_matricula_required)
         if (nombre.isBlank()) return app.getString(R.string.register_error_name_required)
+        if (apellido.isBlank()) return app.getString(R.string.register_error_last_name_required)
         if (email.isBlank()) return app.getString(R.string.register_error_email_required)
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             return app.getString(R.string.register_error_email_invalid)
