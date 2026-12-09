@@ -59,6 +59,7 @@ import com.ulsa.deportes.ui.details.view.*
 import com.ulsa.deportes.ui.teamsSection.APIRequest.view.ApiRequestView
 import com.ulsa.deportes.ui.teamsSection.enrollment.view.TeamEnrollmentView
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.view.TeamsAdminView
+import com.ulsa.deportes.ui.users.view.UsersView
 import com.ulsa.deportes.ui.teamsSection.teamsHome.view.teamsHomeView
 
 /** Ruta interna (no es tab) para la pantalla de creación de QR. */
@@ -69,6 +70,8 @@ private const val EDIT_EVENT_ROUTE = "qr_screen/{eventId}"
 private const val TEAMS_ADMIN_ROUTE = "teams_admin"
 /** Ruta de la pantalla para escanear los pases. */
 private const val SCAN_ROUTE = "scan_qr"
+/** Ruta de la pantalla donde el ADMIN cambia roles y permisos. */
+private const val USERS_ROUTE = "users"
 /** Ruta interna para la pantalla de registro a eventos. */
 private const val REGISTRATION_ROUTE = "registration_screen/{eventId}"
 /** Ruta para la pantalla de registro de usuario. */
@@ -278,6 +281,7 @@ private fun TabsScaffold(
                     onLogout = onLogout,
                     onNavigateToQr = { navController.navigate(QR_ROUTE) },
                     onNavigateToScan = { navController.navigate(SCAN_ROUTE) },
+                    onNavigateToUsers = { navController.navigate(USERS_ROUTE) },
                     onEditEvent = { event -> navController.navigate("qr_screen/${event.eventId}") },
                     onRegisterToEvent = { event ->
                         navController.navigate("registration_screen/${event.eventId}")
@@ -286,6 +290,13 @@ private fun TabsScaffold(
             }
             composable(QR_ROUTE) {
                 QrScreenView(onBack = { navController.popBackStack() })
+            }
+            // Igual que en las otras: si mi sesión venció, me manda al login.
+            composable(USERS_ROUTE) {
+                UsersView(
+                    onBack = { navController.popBackStack() },
+                    onSessionExpired = onLogout
+                )
             }
             // Si mi sesión ya venció, cierro sesión para que me mande al login.
             composable(SCAN_ROUTE) {

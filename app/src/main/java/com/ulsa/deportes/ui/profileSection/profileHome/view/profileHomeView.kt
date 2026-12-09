@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.ArrowRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -50,12 +51,14 @@ import com.ulsa.deportes.ui.qrSection.qrHome.data.QrPreferences
 import com.ulsa.deportes.ui.qrSection.qrHome.model.EventResponse
 import com.ulsa.deportes.ui.qrSection.qrHome.model.getFormattedDate
 import com.ulsa.deportes.ui.qrSection.qrHome.model.getFormattedTimeRange
+import com.ulsa.deportes.ui.users.model.ADMIN_ROLE
 
 @Composable
 fun profileHomeView(
     onLogout: () -> Unit = {},
     onNavigateToQr: () -> Unit = {},
     onNavigateToScan: () -> Unit = {},
+    onNavigateToUsers: () -> Unit = {},
     onEditEvent: (EventResponse) -> Unit = {},
     onRegisterToEvent: (EventResponse) -> Unit = {},
     @Suppress("UNUSED_PARAMETER") homeViewModel: profileHomeViewModel = viewModel()
@@ -66,6 +69,8 @@ fun profileHomeView(
     val qrPreferences = remember { QrPreferences(context) }
     // Con esto sé si soy estudiante, para no enseñarle el botón de crear eventos.
     val canCreateEvents = remember { SessionPreferences(context).canCreateEvents() }
+    // Solo el ADMIN ve el botón Users. El servidor de todos modos revisa que lo sea.
+    val isAdmin = remember { SessionPreferences(context).role() == ADMIN_ROLE }
     val eventListState = remember { mutableStateOf(eventPreferences.getEventList()) }
     val eventList by eventListState
 
@@ -220,6 +225,23 @@ fun profileHomeView(
                 Icon(imageVector = Icons.Filled.QrCodeScanner, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.scan_title), fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        if (isAdmin) {
+            Button(
+                onClick = onNavigateToUsers,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF1A73E8),
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(imageVector = Icons.Filled.Group, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.profile_users), fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
