@@ -303,6 +303,8 @@ fun QrScreenView(
                             qrCreated = false
                             createdQrData = null
                             showForm = false
+                            // Cambio el id para no crear después con el del evento que estaba editando.
+                            form = form.copy(eventId = java.util.UUID.randomUUID().toString())
                         } else if (qrCreated) {
                             qrCreated = false
                             createdQrData = null
@@ -428,7 +430,9 @@ fun QrScreenView(
                         }
                     }
                 }
-                hasAnyQr && !qrCreated && selectedQrForView == null && !showForm -> {
+                // Si solo estoy viendo un QR no pongo botón, porque me creaba otro evento sin querer.
+                selectedQrForView != null -> {}
+                hasAnyQr && !qrCreated && !showForm -> {
                     if (!isAtMaxLimit) {
                         Button(
                             onClick = {
@@ -572,7 +576,8 @@ fun QrScreenView(
         containerColor = Color.White
     ) { innerPadding ->
         // Mostrar formulario cuando: no hay QR creado, no hay QR seleccionado, y se quiere mostrar formulario
-        if (!qrCreated && selectedQrForView == null && showForm) {
+        // También si ya borré todos, porque la pantalla quedaba vacía con el botón de crear.
+        if (!qrCreated && selectedQrForView == null && (showForm || !hasAnyQr)) {
             // FORMULARIO
             Column(
                 modifier = Modifier
