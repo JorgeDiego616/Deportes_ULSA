@@ -11,6 +11,8 @@ import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
 import com.ulsa.deportes.ui.academics.model.PlanRequest
+import com.ulsa.deportes.ui.academics.model.PlanSubjectRequest
+import com.ulsa.deportes.ui.academics.model.Professor
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.Student
 import com.ulsa.deportes.ui.academics.model.Subject
@@ -35,6 +37,7 @@ data class AcademicsUiState(
     val periods: List<Period> = emptyList(),
     val subjects: List<Subject> = emptyList(), // el catálogo de materias
     val limit: Int? = null, // materias por carrera en un periodo; null mientras no llega
+    val professors: List<Professor> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null, // el mensaje que me manda el servidor
     @StringRes val errorRes: Int? = null, // uno mío, cuando el servidor no manda nada
@@ -97,8 +100,12 @@ class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
         val careers = api.getCareers().sortedBy { it.name.lowercase() }
         val subjects = api.getSubjects().sortedBy { it.name.lowercase() }
         val limit = api.getLimit().limit
+        val professors = api.getProfessors().sortedBy { it.name.lowercase() }
         _state.update {
-            it.copy(plans = plans, periods = periods, careers = careers, subjects = subjects, limit = limit)
+            it.copy(
+                plans = plans, periods = periods, careers = careers,
+                subjects = subjects, limit = limit, professors = professors
+            )
         }
     }
 
@@ -117,6 +124,23 @@ class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
     // Sin id crea; con id edita. El servidor regresa el plan completo y lo pongo en la lista.
     fun savePlan(id: String?, request: PlanRequest, onSuccess: () -> Unit) = execute(onSuccess) {
         putPlan(if (id == null) api.createPlan(request) else api.updatePlan(id, request))
+    }
+
+    // Sin planSubjectId la agrega al plan; con él la edita. El servidor revisa cruces y límite.
+    fun savePlanSubject(
+        planId: String,
+        planSubjectId: String?,
+        request: PlanSubjectRequest,
+        onSuccess: () -> Unit
+    ) = execute(onSuccess) {
+        putPlan(
+            if (planSubjectId == null) api.addPlanSubject(planId, request)
+            else api.updatePlanSubject(planSubjectId, request)
+        )
+    }
+
+    fun removePlanSubject(planSubjectId: String) = execute {
+        putPlan(api.removePlanSubject(planSubjectId))
     }
 
     fun deletePlan(id: String) = execute {

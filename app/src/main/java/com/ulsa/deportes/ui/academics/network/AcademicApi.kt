@@ -8,6 +8,8 @@ import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
 import com.ulsa.deportes.ui.academics.model.PlanRequest
+import com.ulsa.deportes.ui.academics.model.PlanSubjectRequest
+import com.ulsa.deportes.ui.academics.model.Professor
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.Student
 import com.ulsa.deportes.ui.academics.model.Subject
@@ -60,6 +62,9 @@ interface AcademicApi {
     @POST("subjects")
     suspend fun createSubject(@Body request: SubjectRequest): Subject
 
+    @GET("professors")
+    suspend fun getProfessors(): List<Professor>
+
     @GET("subject-limit")
     suspend fun getLimit(): SubjectLimit
 
@@ -79,4 +84,14 @@ interface AcademicApi {
     // Borra también sus materias y clases.
     @DELETE("plans/{id}")
     suspend fun deletePlan(@Path("id") id: String): DeletePlanResponse
+
+    // Las tres regresan el plan completo, ya con el cambio.
+    @POST("plans/{id}/subjects")
+    suspend fun addPlanSubject(@Path("id") planId: String, @Body request: PlanSubjectRequest): Plan
+
+    @PUT("plan-subjects/{id}")
+    suspend fun updatePlanSubject(@Path("id") id: String, @Body request: PlanSubjectRequest): Plan
+
+    @DELETE("plan-subjects/{id}")
+    suspend fun removePlanSubject(@Path("id") id: String): Plan
 }

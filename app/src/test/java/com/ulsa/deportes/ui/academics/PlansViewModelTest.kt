@@ -5,12 +5,17 @@ import com.ulsa.deportes.ui.academics.model.DeletePlanResponse
 import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
+import com.ulsa.deportes.ui.academics.model.ClassTime
 import com.ulsa.deportes.ui.academics.model.PlanRequest
+import com.ulsa.deportes.ui.academics.model.PlanSubject
+import com.ulsa.deportes.ui.academics.model.PlanSubjectRequest
+import com.ulsa.deportes.ui.academics.model.Professor
 import com.ulsa.deportes.ui.academics.model.Subject
 import com.ulsa.deportes.ui.academics.model.SubjectLimit
 import com.ulsa.deportes.ui.academics.model.SubjectRequest
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsViewModel
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
+import java.time.DayOfWeek
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -54,6 +59,43 @@ class PlansViewModelTest {
         }
 
         override suspend fun getLimit() = SubjectLimit(limit)
+
+        val professors = listOf(Professor("t2", "Luis García"), Professor("t1", "Ana López"))
+
+        override suspend fun getProfessors() = professors
+
+        // Arma la materia del plan como la regresaría el servidor.
+        private fun planSubject(id: String, request: PlanSubjectRequest) = PlanSubject(
+            id, subjects.first { it.subjectId == request.subjectId }, request.professorId,
+            professors.first { it.professorId == request.professorId }.name,
+            careers.filter { it.careerId in request.careerIds }, request.classes
+        )
+
+        // Cambia las materias de un plan y regresa el plan completo, como el servidor.
+        private fun changePlan(planId: String, change: (List<PlanSubject>) -> List<PlanSubject>): Plan {
+            val plan = plans.first { it.planId == planId }
+            val updated = plan.copy(subjects = change(plan.subjects))
+            plans.replaceAll { if (it.planId == planId) updated else it }
+            return updated
+        }
+
+        private fun planOf(planSubjectId: String) =
+            plans.first { plan -> plan.subjects.any { it.planSubjectId == planSubjectId } }.planId
+
+        override suspend fun addPlanSubject(planId: String, request: PlanSubjectRequest): Plan {
+            error?.let { throw it }
+            return changePlan(planId) { it + planSubject("ps${it.size + 1}", request) }
+        }
+
+        override suspend fun updatePlanSubject(id: String, request: PlanSubjectRequest): Plan {
+            error?.let { throw it }
+            return changePlan(planOf(id)) { list -> list.map { if (it.planSubjectId == id) planSubject(id, request) else it } }
+        }
+
+        override suspend fun removePlanSubject(id: String): Plan {
+            error?.let { throw it }
+            return changePlan(planOf(id)) { list -> list.filter { it.planSubjectId != id } }
+        }
 
         override suspend fun updateLimit(request: SubjectLimit): SubjectLimit {
             error?.let { throw it }
@@ -288,5 +330,68 @@ class PlansViewModelTest {
         assertFalse(closed)
         assertEquals(6, viewModel.state.value.limit)
         assertEquals("A career already has 6 subjects. Remove some before lowering the limit.", viewModel.state.value.error)
+    }
+
+    private val monday = ClassTime(DayOfWeek.MONDAY, "08:00", "10:00", "A-101")
+    private fun physics(professorId: String = "t1") = PlanSubjectRequest("s1", professorId, listOf("c1"), listOf(monday))
+
+    @Test
+    fun `al abrir también trae los profesores en orden`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+
+        viewModel.openPlans()
+
+        assertEquals(listOf("Ana López", "Luis García"), viewModel.state.value.professors.map { it.name })
+    }
+
+    @Test
+    fun `agregar una materia al plan la enseña con sus clases y cierra el formulario`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+        viewModel.openPlans()
+        var closed = false
+
+        viewModel.savePlanSubject("b", null, physics()) { closed = true }
+
+        assertTrue(closed)
+        val subject = viewModel.state.value.plans.first { it.planId == "b" }.subjects.single()
+        assertEquals("Physics", subject.subject.name)
+        assertEquals(listOf(monday), subject.classes)
+    }
+
+    @Test
+    fun `editar una materia del plan cambia su profesor`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+        viewModel.openPlans()
+        viewModel.savePlanSubject("b", null, physics()) {}
+
+        viewModel.savePlanSubject("b", "ps1", physics(professorId = "t2")) {}
+
+        assertEquals("Luis García", viewModel.state.value.plans.first { it.planId == "b" }.subjects.single().professor)
+    }
+
+    @Test
+    fun `si hay cruce sale el mensaje y no se cierra el formulario`() {
+        val api = FakeApi()
+        val viewModel = AcademicsViewModel(api)
+        viewModel.openPlans()
+        api.error = httpError(409, """{"error":{"code":"CONFLICT","message":"The professor already has a class at that time (Physics, Monday 08:00-10:00)."}}""")
+        var closed = false
+
+        viewModel.savePlanSubject("b", null, physics()) { closed = true }
+
+        assertFalse(closed)
+        assertEquals("The professor already has a class at that time (Physics, Monday 08:00-10:00).", viewModel.state.value.error)
+        assertTrue(viewModel.state.value.plans.first { it.planId == "b" }.subjects.isEmpty())
+    }
+
+    @Test
+    fun `quitar una materia la saca del plan`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+        viewModel.openPlans()
+        viewModel.savePlanSubject("b", null, physics()) {}
+
+        viewModel.removePlanSubject("ps1")
+
+        assertTrue(viewModel.state.value.plans.first { it.planId == "b" }.subjects.isEmpty())
     }
 }

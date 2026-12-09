@@ -55,6 +55,17 @@ data class SubjectRequest(val name: String, val credits: Double)
 data class SubjectLimit(val limit: Int)
 
 // Una clase de una materia del plan. DayOfWeek trae MONDAY, TUESDAY... igual que el servidor.
+// Los profesores salen de las cuentas con rol PROFESOR.
+data class Professor(@SerializedName("professor_id") val professorId: String, val name: String)
+
+// Lo que mando al agregar o editar una materia del plan. Al editar, el servidor ignora subject_id.
+data class PlanSubjectRequest(
+    @SerializedName("subject_id") val subjectId: String,
+    @SerializedName("professor_id") val professorId: String,
+    @SerializedName("career_ids") val careerIds: List<String>,
+    val classes: List<ClassTime>
+)
+
 data class ClassTime(
     val day: DayOfWeek,
     @SerializedName("start_time") val startTime: String,

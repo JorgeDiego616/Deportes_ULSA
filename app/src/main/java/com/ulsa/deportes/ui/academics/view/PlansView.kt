@@ -55,12 +55,17 @@ import com.ulsa.deportes.R
 import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
+import com.ulsa.deportes.ui.academics.model.ClassTime
 import com.ulsa.deportes.ui.academics.model.PlanRequest
+import com.ulsa.deportes.ui.academics.model.PlanSubject
+import com.ulsa.deportes.ui.academics.model.PlanSubjectRequest
+import com.ulsa.deportes.ui.academics.model.Professor
 import com.ulsa.deportes.ui.academics.model.SubjectRequest
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsUiState
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsViewModel
 import com.ulsa.deportes.ui.components.DateField
 import com.ulsa.deportes.ui.components.OptionField
+import com.ulsa.deportes.ui.components.TimeField
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.network.TeamsApiClient
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -72,10 +77,11 @@ private val Red = Color(0xFFD32F2F)
 private val Gray = Color(0xFF6B7280)
 
 // Qué parte de la pantalla está abierta. Así uso una sola pantalla con su botón de atrás.
-// Las materias dentro de cada plan las agrego en la parte 3c-2.
 private sealed interface PlanScreen {
     data object List : PlanScreen
     data class EditPlan(val plan: Plan?) : PlanScreen // null = plan nuevo
+    // Guardo el id del plan y no el plan, para leerlo siempre actualizado del estado.
+    data class EditPlanSubject(val planId: String, val planSubject: PlanSubject?) : PlanScreen // null = materia nueva
     data object Periods : PlanScreen
     data class EditPeriod(val period: Period?) : PlanScreen // null = periodo nuevo
     data object Subjects : PlanScreen
@@ -120,6 +126,8 @@ fun PlansView(onBack: () -> Unit = {}, onSessionExpired: () -> Unit = {}) {
         PlanScreen.Periods -> stringResource(R.string.periods_title)
         is PlanScreen.EditPlan ->
             stringResource(if (current.plan == null) R.string.plans_new else R.string.plans_edit)
+        is PlanScreen.EditPlanSubject ->
+            stringResource(if (current.planSubject == null) R.string.plans_add_subject else R.string.plan_subject_edit)
         is PlanScreen.EditPeriod ->
             stringResource(if (current.period == null) R.string.periods_new else R.string.periods_edit)
         PlanScreen.Subjects -> stringResource(R.string.subjects_title)
@@ -163,6 +171,13 @@ fun PlansView(onBack: () -> Unit = {}, onSessionExpired: () -> Unit = {}) {
                 is PlanScreen.EditPlan -> PlanForm(state, current.plan) { request ->
                     viewModel.savePlan(current.plan?.planId, request) { goTo(PlanScreen.List) }
                 }
+                is PlanScreen.EditPlanSubject -> state.plans.firstOrNull { it.planId == current.planId }?.let { plan ->
+                    PlanSubjectForm(state, plan, current.planSubject) { request ->
+                        viewModel.savePlanSubject(plan.planId, current.planSubject?.planSubjectId, request) {
+                            goTo(PlanScreen.List)
+                        }
+                    }
+                }
                 PlanScreen.Periods -> PeriodList(state, viewModel, goTo)
                 is PlanScreen.EditPeriod -> PeriodForm(state, current.period) { request ->
                     viewModel.savePeriod(current.period?.periodId, request) { goTo(PlanScreen.Periods) }
@@ -186,6 +201,8 @@ private fun PlanList(
     goTo: (PlanScreen) -> Unit
 ) {
     var planToDelete by remember { mutableStateOf<Plan?>(null) }
+    // La materia que se va a quitar, junto con el nombre de su plan para el aviso.
+    var subjectToRemove by remember { mutableStateOf<Pair<Plan, PlanSubject>?>(null) }
     var editingLimit by remember { mutableStateOf(false) }
 
     Button(
@@ -229,7 +246,21 @@ private fun PlanList(
             onDelete = {
                 viewModel.clearError()
                 planToDelete = plan
+            },
+            onAddSubject = { goTo(PlanScreen.EditPlanSubject(plan.planId, null)) },
+            onEditSubject = { goTo(PlanScreen.EditPlanSubject(plan.planId, it)) },
+            onRemoveSubject = {
+                viewModel.clearError()
+                subjectToRemove = plan to it
             }
+        )
+    }
+
+    subjectToRemove?.let { (plan, subject) ->
+        ConfirmDialog(
+            text = stringResource(R.string.plans_remove_subject_message, subject.subject.name, plan.name),
+            onConfirm = { viewModel.removePlanSubject(subject.planSubjectId) },
+            onDismiss = { subjectToRemove = null }
         )
     }
 
@@ -243,9 +274,15 @@ private fun PlanList(
     }
 }
 
-// Las materias del plan por ahora solo se ven; agregarlas y editarlas va en la parte 3c.
 @Composable
-private fun PlanCard(plan: Plan, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun PlanCard(
+    plan: Plan,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onAddSubject: () -> Unit,
+    onEditSubject: (PlanSubject) -> Unit,
+    onRemoveSubject: (PlanSubject) -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFF))
@@ -270,7 +307,15 @@ private fun PlanCard(plan: Plan, onEdit: () -> Unit, onDelete: () -> Unit) {
             }
             plan.subjects.forEach { subject ->
                 HorizontalDivider()
-                Text(subject.subject.name, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(subject.subject.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { onEditSubject(subject) }) {
+                        Text(stringResource(R.string.common_edit), color = Blue)
+                    }
+                    TextButton(onClick = { onRemoveSubject(subject) }) {
+                        Text(stringResource(R.string.plans_remove), color = Red)
+                    }
+                }
                 Text(
                     "${subject.professor} · ${subject.careers.joinToString { it.name }}",
                     style = MaterialTheme.typography.bodySmall,
@@ -283,6 +328,9 @@ private fun PlanCard(plan: Plan, onEdit: () -> Unit, onDelete: () -> Unit) {
                         color = Blue
                     )
                 }
+            }
+            OutlinedButton(onClick = onAddSubject, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.plans_add_subject), color = Blue, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -487,6 +535,180 @@ private fun SubjectList(state: AcademicsUiState, goTo: (PlanScreen) -> Unit) {
 // 8.0 se ve como "8" y 4.5 como "4.5".
 private fun formatCredits(credits: Double): String =
     if (credits % 1.0 == 0.0) credits.toLong().toString() else credits.toString()
+
+// Una clase mientras se llena el formulario: todavía puede faltarle el día o las horas.
+private data class ClassDraft(
+    val day: DayOfWeek? = null,
+    val start: String = "",
+    val end: String = "",
+    val classroom: String = ""
+) {
+    // Las horas "08:00" se pueden comparar como texto porque siempre llevan dos dígitos.
+    val timesOk get() = start.isNotEmpty() && end.isNotEmpty() && end > start
+    val ok get() = day != null && timesOk
+}
+
+@Composable
+private fun PlanSubjectForm(
+    state: AcademicsUiState,
+    plan: Plan,
+    planSubject: PlanSubject?,
+    onSave: (PlanSubjectRequest) -> Unit
+) {
+    var subjectId by remember(planSubject) { mutableStateOf(planSubject?.subject?.subjectId) }
+    var professorId by remember(planSubject) { mutableStateOf(planSubject?.professorId) }
+    // Al agregar, todas las carreras del plan ya van marcadas; al editar, las que ya tenía.
+    var careerIds by remember(planSubject) {
+        mutableStateOf((planSubject?.careers ?: plan.careers).map { it.careerId }.toSet())
+    }
+    // Una materia nueva empieza con una clase vacía, porque el back pide al menos una.
+    var classes by remember(planSubject) {
+        mutableStateOf(
+            planSubject?.classes?.map { ClassDraft(it.day, it.startTime, it.endTime, it.classroom.orEmpty()) }
+                ?: listOf(ClassDraft())
+        )
+    }
+
+    // En el catálogo no enseño las que ya están en el plan, porque el back no deja repetirlas.
+    val usedIds = plan.subjects.map { it.subject.subjectId }.toSet()
+    val subjectOptions = state.subjects.filter { it.subjectId !in usedIds }
+    // Si el profesor de la materia ya no sale en la lista, lo agrego para que no se pierda.
+    val professorOptions = (state.professors +
+        listOfNotNull(planSubject?.let { Professor(it.professorId, it.professor) })).distinctBy { it.professorId }
+
+    // La materia solo se elige al agregar; al editar el servidor no la cambia, así que solo la enseño.
+    if (planSubject == null) {
+        OptionField(
+            label = stringResource(R.string.plan_subject_subject),
+            value = state.subjects.firstOrNull { it.subjectId == subjectId }?.name.orEmpty(),
+            options = subjectOptions.map { it.name },
+            onPick = { picked -> subjectId = subjectOptions.firstOrNull { it.name == picked }?.subjectId }
+        )
+    } else {
+        Text(stringResource(R.string.plan_subject_fixed, planSubject.subject.name), color = Gray)
+    }
+
+    OptionField(
+        label = stringResource(R.string.plan_subject_professor),
+        value = professorOptions.firstOrNull { it.professorId == professorId }?.name.orEmpty(),
+        options = professorOptions.map { it.name },
+        onPick = { picked -> professorId = professorOptions.firstOrNull { it.name == picked }?.professorId }
+    )
+    if (professorOptions.isEmpty()) {
+        Text(stringResource(R.string.plan_subject_no_professors), style = MaterialTheme.typography.bodySmall, color = Red)
+    }
+
+    // Solo las carreras del plan, porque el back no acepta otras.
+    Text(stringResource(R.string.plans_careers), fontWeight = FontWeight.Bold)
+    plan.careers.forEach { career ->
+        val checked = career.careerId in careerIds
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { careerIds = if (checked) careerIds - career.careerId else careerIds + career.careerId },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = { careerIds = if (it) careerIds + career.careerId else careerIds - career.careerId },
+                colors = CheckboxDefaults.colors(checkedColor = Blue)
+            )
+            Text(career.name)
+        }
+    }
+
+    Text(stringResource(R.string.plan_subject_classes), fontWeight = FontWeight.Bold)
+    classes.forEachIndexed { index, draft ->
+        // Cambia solo la clase de esta posición.
+        val change: (ClassDraft) -> Unit = { updated ->
+            classes = classes.mapIndexed { i, old -> if (i == index) updated else old }
+        }
+        ClassCard(
+            draft = draft,
+            onChange = change,
+            // Si solo queda una no la dejo quitar, porque el back pide al menos una.
+            onRemove = if (classes.size > 1) {
+                { classes = classes.filterIndexed { i, _ -> i != index } }
+            } else null
+        )
+    }
+    OutlinedButton(onClick = { classes = classes + ClassDraft() }, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.plan_subject_add_class), color = Blue, fontWeight = FontWeight.Bold)
+    }
+
+    val ready = subjectId != null && professorId != null && careerIds.isNotEmpty() && classes.all { it.ok }
+    Button(
+        onClick = {
+            val subject = subjectId ?: return@Button
+            val professor = professorId ?: return@Button
+            onSave(
+                PlanSubjectRequest(
+                    subjectId = subject,
+                    professorId = professor,
+                    careerIds = careerIds.toList(),
+                    classes = classes.map {
+                        // El salón es opcional: si está vacío mando null.
+                        ClassTime(it.day!!, it.start, it.end, it.classroom.trim().ifEmpty { null })
+                    }
+                )
+            )
+        },
+        enabled = ready && !state.isLoading,
+        colors = ButtonDefaults.buttonColors(containerColor = Blue),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(stringResource(R.string.teams_admin_save), fontWeight = FontWeight.Bold)
+    }
+}
+
+// Una clase: día, hora de inicio y fin (con reloj) y salón.
+@Composable
+private fun ClassCard(draft: ClassDraft, onChange: (ClassDraft) -> Unit, onRemove: (() -> Unit)?) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFF))
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OptionField(
+                label = stringResource(R.string.plan_subject_day),
+                value = draft.day?.let { dayName(it) }.orEmpty(),
+                options = DayOfWeek.entries.map { dayName(it) },
+                onPick = { picked -> onChange(draft.copy(day = DayOfWeek.entries.first { dayName(it) == picked })) }
+            )
+            val badTimes = draft.start.isNotEmpty() && draft.end.isNotEmpty() && !draft.timesOk
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimeField(
+                    label = stringResource(R.string.plan_subject_start),
+                    value = draft.start,
+                    onPick = { onChange(draft.copy(start = it)) },
+                    modifier = Modifier.weight(1f)
+                )
+                TimeField(
+                    label = stringResource(R.string.plan_subject_end),
+                    value = draft.end,
+                    onPick = { onChange(draft.copy(end = it)) },
+                    modifier = Modifier.weight(1f),
+                    isError = badTimes
+                )
+            }
+            if (badTimes) {
+                Text(stringResource(R.string.plan_subject_bad_time), style = MaterialTheme.typography.bodySmall, color = Red)
+            }
+            OutlinedTextField(
+                value = draft.classroom,
+                onValueChange = { onChange(draft.copy(classroom = it)) },
+                label = { Text(stringResource(R.string.plan_subject_classroom)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            onRemove?.let {
+                TextButton(onClick = it) {
+                    Text(stringResource(R.string.plan_subject_remove_class), color = Red)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun SubjectForm(state: AcademicsUiState, onSave: (SubjectRequest) -> Unit) {
