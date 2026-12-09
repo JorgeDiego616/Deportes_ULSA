@@ -163,6 +163,33 @@
     <string name="schedule_period">Period %1$s</string>
     <string name="schedule_empty">There are no classes yet for this career.</string>
 
+    <!-- Textos de los grupos de opciones en Profile -->
+    <string name="profile_section_events">Events</string>
+    <string name="profile_section_academics">Academics</string>
+    <string name="profile_section_admin">Administration</string>
+    <string name="profile_create_event_hint">Create an event and its QR pass</string>
+    <string name="profile_scan_hint">Check in attendees with their pass</string>
+    <string name="profile_schedule_hint">Weekly classes by career</string>
+    <string name="profile_students_hint">Assign a career to each student</string>
+    <string name="profile_plans_hint">Plans, subjects and periods</string>
+    <string name="profile_users_hint">Roles and coordinator permissions</string>
+
+    <!-- Textos de la pantalla Academic plans y sus periodos -->
+    <string name="profile_plans">Academic plans</string>
+    <string name="plans_title">Academic plans</string>
+    <string name="plans_empty">There are no academic plans yet.</string>
+    <string name="plans_period_careers">%1$s · %2$s</string>
+    <string name="plans_no_subjects">This plan has no subjects yet.</string>
+    <string name="periods_title">Periods</string>
+    <string name="periods_new">New period</string>
+    <string name="periods_edit">Edit period</string>
+    <string name="periods_dates">%1$s to %2$s</string>
+    <string name="periods_name">Period name</string>
+    <string name="periods_start">Start date</string>
+    <string name="periods_end">End date</string>
+    <string name="periods_date_hint">Like 2027-08-15</string>
+    <string name="periods_delete_message">Delete %1$s? This can\'t be undone.</string>
+
     <!-- Textos de la pantalla Students (asignar carrera) -->
     <string name="profile_students">Students</string>
     <string name="students_title">Students</string>

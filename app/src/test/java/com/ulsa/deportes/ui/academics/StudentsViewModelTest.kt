@@ -2,9 +2,7 @@ package com.ulsa.deportes.ui.academics
 
 import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
 import com.ulsa.deportes.ui.academics.model.AssignCareerResponse
-import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.Student
-import com.ulsa.deportes.ui.academics.network.AcademicApi
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsViewModel
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
 import kotlinx.coroutines.Dispatchers
@@ -27,15 +25,13 @@ import retrofit2.Response
 @OptIn(ExperimentalCoroutinesApi::class)
 class StudentsViewModelTest {
 
-    private class FakeApi : AcademicApi {
+    private class FakeApi : FakeAcademicApi() {
         val careers = listOf(Career("c2", "Software Engineering"), Career("c1", "Architecture"))
         val students = mutableListOf(
             Student("u1", "20260001", "Ana Ruiz", null, null),
             Student("u2", "20260002", "Luis García", "c1", "Architecture")
         )
         var error: HttpException? = null
-
-        override suspend fun getSchedule(careerId: String?): Schedule = throw UnsupportedOperationException()
 
         override suspend fun getCareers() = careers
 

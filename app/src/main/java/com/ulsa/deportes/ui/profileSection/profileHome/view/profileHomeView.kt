@@ -1,5 +1,6 @@
 package com.ulsa.deportes.ui.profileSection.profileHome.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.AlertDialog
@@ -68,6 +70,7 @@ fun profileHomeView(
     onNavigateToUsers: () -> Unit = {},
     onNavigateToSchedule: () -> Unit = {},
     onNavigateToStudents: () -> Unit = {},
+    onNavigateToPlans: () -> Unit = {},
     onEditEvent: (EventResponse) -> Unit = {},
     onRegisterToEvent: (EventResponse) -> Unit = {},
     @Suppress("UNUSED_PARAMETER") homeViewModel: profileHomeViewModel = viewModel()
@@ -212,97 +215,86 @@ fun profileHomeView(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // Antes el estudiante entraba y hasta el final le salía el error; ahora ni ve el botón.
-            if (canCreateEvents) {
-                Button(
-                    onClick = onNavigateToQr,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1A73E8),
-                        contentColor = Color.White
-                    )
-                ) {
-                    Icon(imageVector = Icons.Filled.Event, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.profile_create_event), fontWeight = FontWeight.Bold)
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Escanean los mismos que pueden crear eventos, por eso va dentro de este if.
-                Button(
-                    onClick = onNavigateToScan,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1A73E8),
-                        contentColor = Color.White
-                    )
-                ) {
-                    Icon(imageVector = Icons.Filled.QrCodeScanner, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.scan_title), fontWeight = FontWeight.Bold)
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            // El horario lo ven todos, por eso va fuera de los if de roles.
-            Button(
-                onClick = onNavigateToSchedule,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF1A73E8),
-                    contentColor = Color.White
-                )
+            // Los botones van agrupados por tema. Cada grupo solo sale si tengo algo que hacer ahí.
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                Icon(imageVector = Icons.Filled.CalendarMonth, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.profile_schedule), fontWeight = FontWeight.Bold)
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (permissions.academics) {
-                Button(
-                    onClick = onNavigateToStudents,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1A73E8),
-                        contentColor = Color.White
-                    )
-                ) {
-                    Icon(imageVector = Icons.Filled.School, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.profile_students), fontWeight = FontWeight.Bold)
+                // Antes el estudiante entraba y hasta el final le salía el error; ahora ni ve estos botones.
+                if (canCreateEvents) {
+                    ProfileSection(title = stringResource(R.string.profile_section_events)) {
+                        ProfileAction(
+                            icon = Icons.Filled.Event,
+                            title = stringResource(R.string.profile_create_event),
+                            subtitle = stringResource(R.string.profile_create_event_hint),
+                            onClick = onNavigateToQr
+                        )
+                        // Escanean los mismos que pueden crear eventos.
+                        ProfileAction(
+                            icon = Icons.Filled.QrCodeScanner,
+                            title = stringResource(R.string.scan_title),
+                            subtitle = stringResource(R.string.profile_scan_hint),
+                            onClick = onNavigateToScan,
+                            showDivider = false
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            if (isAdmin) {
-                Button(
-                    onClick = onNavigateToUsers,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1A73E8),
-                        contentColor = Color.White
+                // El horario lo ven todos; alumnos y planes, solo quien maneja lo académico.
+                ProfileSection(title = stringResource(R.string.profile_section_academics)) {
+                    ProfileAction(
+                        icon = Icons.Filled.CalendarMonth,
+                        title = stringResource(R.string.profile_schedule),
+                        subtitle = stringResource(R.string.profile_schedule_hint),
+                        onClick = onNavigateToSchedule,
+                        showDivider = permissions.academics
                     )
-                ) {
-                    Icon(imageVector = Icons.Filled.Group, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.profile_users), fontWeight = FontWeight.Bold)
+                    if (permissions.academics) {
+                        ProfileAction(
+                            icon = Icons.Filled.School,
+                            title = stringResource(R.string.profile_students),
+                            subtitle = stringResource(R.string.profile_students_hint),
+                            onClick = onNavigateToStudents
+                        )
+                        ProfileAction(
+                            icon = Icons.AutoMirrored.Filled.MenuBook,
+                            title = stringResource(R.string.profile_plans),
+                            subtitle = stringResource(R.string.profile_plans_hint),
+                            onClick = onNavigateToPlans,
+                            showDivider = false
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-            }
+                if (isAdmin) {
+                    ProfileSection(title = stringResource(R.string.profile_section_admin)) {
+                        ProfileAction(
+                            icon = Icons.Filled.Group,
+                            title = stringResource(R.string.profile_users),
+                            subtitle = stringResource(R.string.profile_users_hint),
+                            onClick = onNavigateToUsers,
+                            showDivider = false
+                        )
+                    }
+                }
 
-            OutlinedButton(onClick = onLogout) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Logout,
-                    contentDescription = null
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.profile_logout))
+                // Cerrar sesión va aparte y en rojo, para no tocarlo por error.
+                OutlinedButton(
+                    onClick = onLogout,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Color(0xFFD32F2F)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFD32F2F)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = null
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.profile_logout), fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

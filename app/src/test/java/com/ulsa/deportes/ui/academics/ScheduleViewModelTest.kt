@@ -2,14 +2,10 @@ package com.ulsa.deportes.ui.academics
 
 import com.google.gson.Gson
 import com.ulsa.deportes.R
-import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
-import com.ulsa.deportes.ui.academics.model.AssignCareerResponse
 import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.ScheduleClass
 import com.ulsa.deportes.ui.academics.model.ScheduleDay
-import com.ulsa.deportes.ui.academics.model.Student
-import com.ulsa.deportes.ui.academics.network.AcademicApi
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsViewModel
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +28,7 @@ import java.time.DayOfWeek
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScheduleViewModelTest {
 
-    private class FakeApi : AcademicApi {
+    private class FakeApi : FakeAcademicApi() {
         val careers = listOf(Career("c2", "Software Engineering"), Career("c1", "Architecture"))
         var askedCareer: String? = "nada"
         var error: HttpException? = null
@@ -46,12 +42,6 @@ class ScheduleViewModelTest {
         }
 
         override suspend fun getCareers() = careers
-
-        // Los alumnos no se usan en estas pruebas; están en StudentsViewModelTest.
-        override suspend fun getStudents(): List<Student> = emptyList()
-
-        override suspend fun assignCareer(userId: String, request: AssignCareerRequest) =
-            AssignCareerResponse(userId, request.careerId, "")
     }
 
     private companion object {

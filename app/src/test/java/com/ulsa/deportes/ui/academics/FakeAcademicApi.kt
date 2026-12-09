@@ -1,0 +1,29 @@
+package com.ulsa.deportes.ui.academics
+
+import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
+import com.ulsa.deportes.ui.academics.model.AssignCareerResponse
+import com.ulsa.deportes.ui.academics.model.DeletePeriodResponse
+import com.ulsa.deportes.ui.academics.model.Period
+import com.ulsa.deportes.ui.academics.model.PeriodRequest
+import com.ulsa.deportes.ui.academics.model.Plan
+import com.ulsa.deportes.ui.academics.model.Schedule
+import com.ulsa.deportes.ui.academics.model.Student
+import com.ulsa.deportes.ui.academics.network.AcademicApi
+import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
+
+/**
+ * Servidor falso base para las pruebas académicas. Cada prueba cambia solo lo que usa.
+ * Lo hice porque cada ruta nueva de AcademicApi me obligaba a tocar todos los servidores falsos.
+ */
+open class FakeAcademicApi : AcademicApi {
+    override suspend fun getSchedule(careerId: String?): Schedule = throw UnsupportedOperationException()
+    override suspend fun getCareers(): List<Career> = emptyList()
+    override suspend fun getStudents(): List<Student> = emptyList()
+    override suspend fun assignCareer(userId: String, request: AssignCareerRequest): AssignCareerResponse =
+        throw UnsupportedOperationException()
+    override suspend fun getPeriods(): List<Period> = emptyList()
+    override suspend fun createPeriod(request: PeriodRequest): Period = throw UnsupportedOperationException()
+    override suspend fun updatePeriod(id: String, request: PeriodRequest): Period = throw UnsupportedOperationException()
+    override suspend fun deletePeriod(id: String): DeletePeriodResponse = throw UnsupportedOperationException()
+    override suspend fun getPlans(): List<Plan> = emptyList()
+}

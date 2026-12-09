@@ -2,16 +2,22 @@ package com.ulsa.deportes.ui.academics.network
 
 import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
 import com.ulsa.deportes.ui.academics.model.AssignCareerResponse
+import com.ulsa.deportes.ui.academics.model.DeletePeriodResponse
+import com.ulsa.deportes.ui.academics.model.Period
+import com.ulsa.deportes.ui.academics.model.PeriodRequest
+import com.ulsa.deportes.ui.academics.model.Plan
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.Student
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-/** Las llamadas de la parte académica. Por ahora horario y alumnos; los planes van en su etapa. */
+/** Las llamadas de la parte académica: horario, alumnos, periodos y planes. */
 interface AcademicApi {
     // Si careerId es null, Retrofit no lo manda y el servidor usa la carrera del alumno.
     // Sin periodo, el servidor elige el que está en curso o el siguiente.
@@ -27,4 +33,22 @@ interface AcademicApi {
 
     @PUT("students/{id}/career")
     suspend fun assignCareer(@Path("id") userId: String, @Body request: AssignCareerRequest): AssignCareerResponse
+
+    // Periodos: ver lo puede cualquiera con sesión; crear, editar y borrar, ADMIN y COORDINADOR académico.
+    @GET("periods")
+    suspend fun getPeriods(): List<Period>
+
+    @POST("periods")
+    suspend fun createPeriod(@Body request: PeriodRequest): Period
+
+    @PUT("periods/{id}")
+    suspend fun updatePeriod(@Path("id") id: String, @Body request: PeriodRequest): Period
+
+    // Solo se borra si nada lo usa; si no, el servidor manda 409 con el motivo.
+    @DELETE("periods/{id}")
+    suspend fun deletePeriod(@Path("id") id: String): DeletePeriodResponse
+
+    // Planes, cada uno con sus materias y clases.
+    @GET("plans")
+    suspend fun getPlans(): List<Plan>
 }

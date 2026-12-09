@@ -4,7 +4,7 @@ import com.google.gson.annotations.SerializedName
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
 import java.time.DayOfWeek
 
-// Por ahora el horario y los alumnos. Los planes los agrego en su etapa.
+// Horario, alumnos, periodos y planes.
 
 // ---- Alumnos ----
 
@@ -33,6 +33,44 @@ data class Period(
     val name: String,
     @SerializedName("start_date") val startDate: String,
     @SerializedName("end_date") val endDate: String
+)
+
+data class PeriodRequest(
+    val name: String,
+    @SerializedName("start_date") val startDate: String,
+    @SerializedName("end_date") val endDate: String
+)
+
+data class DeletePeriodResponse(@SerializedName("period_id") val periodId: String, val deleted: Boolean)
+
+// ---- Planes ----
+
+/** Una materia del catálogo. subject_id es la materia; plan_subject_id es esa materia dentro de un plan. */
+data class Subject(@SerializedName("subject_id") val subjectId: String, val name: String, val credits: Double)
+
+// Una clase de una materia del plan. DayOfWeek trae MONDAY, TUESDAY... igual que el servidor.
+data class ClassTime(
+    val day: DayOfWeek,
+    @SerializedName("start_time") val startTime: String,
+    @SerializedName("end_time") val endTime: String,
+    val classroom: String?
+)
+
+data class PlanSubject(
+    @SerializedName("plan_subject_id") val planSubjectId: String,
+    val subject: Subject,
+    @SerializedName("professor_id") val professorId: String,
+    val professor: String,
+    val careers: List<Career>,
+    val classes: List<ClassTime>
+)
+
+data class Plan(
+    @SerializedName("plan_id") val planId: String,
+    val name: String,
+    val period: Period,
+    val careers: List<Career>,
+    val subjects: List<PlanSubject>
 )
 
 /** El horario de una carrera en un periodo, ya ordenado por día y hora. */

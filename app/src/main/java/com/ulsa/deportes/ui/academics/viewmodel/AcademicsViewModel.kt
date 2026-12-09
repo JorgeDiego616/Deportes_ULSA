@@ -7,6 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import com.ulsa.deportes.R
 import com.ulsa.deportes.ui.academics.model.AssignCareerRequest
+import com.ulsa.deportes.ui.academics.model.Period
+import com.ulsa.deportes.ui.academics.model.PeriodRequest
+import com.ulsa.deportes.ui.academics.model.Plan
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.Student
 import com.ulsa.deportes.ui.academics.network.AcademicApi
@@ -24,13 +27,15 @@ data class AcademicsUiState(
     val schedule: Schedule? = null,
     val careers: List<Career> = emptyList(),
     val students: List<Student> = emptyList(),
+    val plans: List<Plan> = emptyList(),
+    val periods: List<Period> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null, // el mensaje que me manda el servidor
     @StringRes val errorRes: Int? = null, // uno mío, cuando el servidor no manda nada
     val sessionExpired: Boolean = false
 )
 
-/** Estado de la parte académica. Por ahora horario y alumnos; los planes van en su etapa. */
+/** Estado de la parte académica: horario, alumnos, periodos y planes. */
 class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
 
     private val _state = MutableStateFlow(AcademicsUiState())
@@ -75,6 +80,37 @@ class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
                 if (it.userId == userId) it.copy(careerId = result.careerId, career = result.career) else it
             })
         }
+    }
+
+    // ---- Planes y periodos ----
+
+    fun openPlans() = execute {
+        val plans = api.getPlans().sortedBy { it.name.lowercase() }
+        val periods = api.getPeriods()
+        _state.update { it.copy(plans = plans, periods = periods) }
+    }
+
+    // Sin id crea; con id edita.
+    fun savePeriod(id: String?, request: PeriodRequest, onSuccess: () -> Unit) = execute(onSuccess) {
+        if (id == null) {
+            val period = api.createPeriod(request)
+            _state.update { it.copy(periods = listOf(period) + it.periods) }
+        } else {
+            val period = api.updatePeriod(id, request)
+            // Los planes traen su propia copia del periodo, así que también la cambio ahí.
+            _state.update { state ->
+                state.copy(
+                    periods = state.periods.map { if (it.periodId == id) period else it },
+                    plans = state.plans.map { if (it.period.periodId == id) it.copy(period = period) else it }
+                )
+            }
+        }
+    }
+
+    // Si el periodo está en uso, el servidor no lo borra y su mensaje sale en la pantalla.
+    fun deletePeriod(id: String) = execute {
+        api.deletePeriod(id)
+        _state.update { state -> state.copy(periods = state.periods.filter { it.periodId != id }) }
     }
 
     fun clearError() {
