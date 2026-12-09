@@ -292,6 +292,22 @@
     <string name="registration_cd_event">Event</string>
     <string name="registration_cd_success">Success</string>
 
+    <!-- Textos de mi pantalla para escanear QR -->
+    <string name="scan_title">Scan QR</string>
+    <string name="scan_choose_event">Choose an event</string>
+    <string name="scan_no_events">You don\'t have any events to scan yet.</string>
+    <string name="scan_retry">Try again</string>
+    <string name="scan_button">Scan</string>
+    <string name="scan_next">Scan next</string>
+    <string name="scan_prompt">Point the camera at the attendee\'s QR code</string>
+    <string name="scan_granted">Access granted</string>
+    <string name="scan_denied">Access denied</string>
+    <string name="scan_failed">Couldn\'t check the QR code</string>
+    <string name="scan_invalid">This QR code is not valid.</string>
+    <string name="scan_camera_permission">Allow camera access in Settings to scan QR codes.</string>
+    <string name="scan_session_expired">Your session has expired. Log in again.</string>
+    <string name="scan_error_not_owner">Only the person who created the event or an ADMIN can scan its QR codes.</string>
+
     <!-- ViewModel errors -->
     <string name="error_no_connection">Could not connect. Check your connection and try again.</string>
     <string name="error_server">Server error.</string>

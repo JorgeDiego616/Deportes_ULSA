@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.ArrowRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -54,6 +55,7 @@ import com.ulsa.deportes.ui.qrSection.qrHome.model.getFormattedTimeRange
 fun profileHomeView(
     onLogout: () -> Unit = {},
     onNavigateToQr: () -> Unit = {},
+    onNavigateToScan: () -> Unit = {},
     onEditEvent: (EventResponse) -> Unit = {},
     onRegisterToEvent: (EventResponse) -> Unit = {},
     @Suppress("UNUSED_PARAMETER") homeViewModel: profileHomeViewModel = viewModel()
@@ -202,6 +204,22 @@ fun profileHomeView(
                 Icon(imageVector = Icons.Filled.Event, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.profile_create_event), fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Escanean los mismos que pueden crear eventos, por eso va dentro de este if.
+            Button(
+                onClick = onNavigateToScan,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF1A73E8),
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(imageVector = Icons.Filled.QrCodeScanner, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.scan_title), fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(12.dp))

@@ -51,6 +51,8 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     // ZXing: generación del código QR en el cliente
     implementation("com.google.zxing:core:3.5.3")
+    // Con la de arriba hago los QR; con esta los leo con la cámara
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     // Retrofit
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
 

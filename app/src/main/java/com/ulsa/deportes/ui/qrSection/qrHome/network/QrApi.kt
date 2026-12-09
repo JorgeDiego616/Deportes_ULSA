@@ -6,6 +6,7 @@ import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrRequest
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrResponse
 import com.ulsa.deportes.ui.qrSection.qrHome.model.EventRequest
 import com.ulsa.deportes.ui.qrSection.qrHome.model.EventResponse
+import com.ulsa.deportes.ui.qrSection.qrScan.network.CheckInApi
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -41,7 +42,15 @@ interface QrApi {
  */
 object QrApiClient {
 
-    fun create(sessionToken: () -> String?): QrApi {
+    fun create(sessionToken: () -> String?): QrApi =
+        retrofit(sessionToken).create(QrApi::class.java)
+
+    /** La del escáner; usa la misma dirección y el mismo token. */
+    fun createCheckIn(sessionToken: () -> String?): CheckInApi =
+        retrofit(sessionToken).create(CheckInApi::class.java)
+
+    // Lo separé para no repetir esta configuración en las dos.
+    private fun retrofit(sessionToken: () -> String?): Retrofit {
         val client = OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val token = sessionToken()
@@ -60,6 +69,5 @@ object QrApiClient {
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(QrApi::class.java)
     }
 }
