@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
+import com.ulsa.deportes.ui.components.AppImage
 import com.ulsa.deportes.R
 import com.ulsa.deportes.data.repository.SportsRepositoryImpl
 import com.ulsa.deportes.ui.components.ErrorView
@@ -364,7 +364,7 @@ private fun TeamCol(logoUrl: String, abbreviation: String, fullName: String) {
                 .size(48.dp)
                 .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), CircleShape)
         ) {
-            AsyncImage(
+            AppImage(
                 model = logoUrl,
                 contentDescription = fullName,
                 modifier = Modifier

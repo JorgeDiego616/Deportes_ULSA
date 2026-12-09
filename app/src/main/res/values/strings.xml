@@ -156,6 +156,33 @@
     <string name="teams_header">Representative Teams</string>
     <string name="teams_header_subtitle">ULSA sports delegations and teams</string>
     <string name="teams_coach">Coach: %1$s</string>
+    <!-- Textos del detalle del equipo y de la inscripción -->
+    <string name="team_detail_title">Team</string>
+    <string name="team_spots_available">Spots available</string>
+    <string name="team_full">Team full</string>
+    <string name="team_enrolled_count">%1$d / %2$d enrolled</string>
+    <string name="team_you_are_enrolled">You are enrolled in this team</string>
+    <string name="team_enrolled_badge">Enrolled</string>
+    <string name="team_enroll">Enroll</string>
+    <string name="team_drop_out">Drop out</string>
+    <string name="team_drop_out_title">Drop out?</string>
+    <string name="team_drop_out_message">Do you want to leave %1$s? Your spot will be given to someone else.</string>
+    <string name="team_edit_capacity">Edit capacity</string>
+    <string name="team_capacity">Capacity</string>
+    <string name="team_capacity_hint">Between %1$d and %2$d</string>
+    <string name="team_show_enrolled">Enrolled students</string>
+    <string name="team_hide_enrolled">Hide enrolled students</string>
+    <string name="team_no_enrolled">No one is enrolled yet.</string>
+    <string name="team_enrolled_detail">%1$s · %2$s · Semester %3$d</string>
+    <string name="enroll_title">Enroll</string>
+    <string name="enroll_subtitle">Fill in your details to join %1$s.</string>
+    <string name="enroll_first_name">First name</string>
+    <string name="enroll_last_name">Last name</string>
+    <string name="enroll_student_id">Student ID</string>
+    <string name="enroll_student_id_hint">It must be the one on your account</string>
+    <string name="enroll_career">Career</string>
+    <string name="enroll_semester">Semester</string>
+
     <!-- Textos de mi pantalla para manejar equipos -->
     <string name="teams_admin_title">Manage teams</string>
     <string name="teams_admin_new">New team</string>

@@ -1,12 +1,20 @@
 package com.ulsa.deportes.ui.teamsSection.APIRequest.model
 
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamCategory
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamStatus
+
 
 
 data class Team(
     val teamName: String,
     val sport: String,
     val coachName: String,
-    val photoUrl: String
+    val photoUrl: String,
+    // Los agregué al final y con valor, para no romper donde ya se crea un Team.
+    val teamId: String = "", // para abrir su detalle
+    val category: TeamCategory? = null,
+    val status: TeamStatus? = null,
+    val alreadyEnrolled: Boolean = false
 )
 
 data class TeamsResponse(

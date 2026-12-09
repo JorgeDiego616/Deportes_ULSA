@@ -27,7 +27,7 @@ fun teamsHomeView(
             .background(MaterialTheme.colorScheme.background)
     ) {
         TeamsListContent(
-            onTeamClick = { team -> onNavigateToTeam(team.teamName) },
+            onTeamClick = { team -> onNavigateToTeam(team.teamId) },
             onManageTeams = if (permissions.sports) onManageTeams else null
         )
     }

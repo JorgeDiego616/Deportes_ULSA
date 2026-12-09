@@ -28,7 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
+import com.ulsa.deportes.ui.components.AppImage
 import com.ulsa.deportes.R
 import com.ulsa.deportes.ui.components.ErrorView
 import com.ulsa.deportes.ui.components.LoadingView
@@ -287,7 +287,7 @@ private fun TeamColumn(logoUrl: String, abbreviation: String) {
                 .size(48.dp)
                 .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), CircleShape)
         ) {
-            AsyncImage(
+            AppImage(
                 model = logoUrl,
                 contentDescription = abbreviation,
                 modifier = Modifier
@@ -327,7 +327,7 @@ private fun NewsCard(item: NewsItem, onClick: () -> Unit) {
         contentPadding = 0.dp
     ) {
         Column {
-            AsyncImage(
+            AppImage(
                 model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
                     .data(item.image.takeIf { !it.isNullOrBlank() })
                     .crossfade(true)
@@ -399,7 +399,7 @@ private fun EventCard(event: SportEvent, onClick: () -> Unit) {
     ) {
         Column {
             Box {
-                AsyncImage(
+                AppImage(
                     model = event.image,
                     contentDescription = event.title,
                     contentScale = ContentScale.Crop,

@@ -82,6 +82,21 @@ class SessionPreferences(context: Context) {
         }
     }
 
+    // Los dos vienen en mi token. Solo los uso para decidir qué botones enseño;
+    // el que de verdad da el permiso es el servidor.
+    fun role(): String = tokenField("rol")
+
+    fun userId(): String = tokenField("id")
+
+    private fun tokenField(field: String): String {
+        val token = accessToken() ?: return ""
+        return try {
+            decodeJwtPayload(token).optString(field)
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
     private fun decodeJwtPayload(token: String): JSONObject {
         val parts = token.split("\\.".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
         if (parts.size != 3) throw IllegalArgumentException("JWT inválido")

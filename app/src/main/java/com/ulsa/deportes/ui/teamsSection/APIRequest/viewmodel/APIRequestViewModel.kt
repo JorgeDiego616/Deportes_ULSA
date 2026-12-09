@@ -61,7 +61,16 @@ class APIRequestViewModel(application: Application) : AndroidViewModel(applicati
             try {
                 // Antes leía un archivo fijo de GitHub; ahora pido los equipos de mi servidor.
                 _students.value = api.getTeams().map {
-                    Team(teamName = it.name, sport = it.sport, coachName = it.coachName, photoUrl = it.photoUrl)
+                    Team(
+                        teamName = it.name,
+                        sport = it.sport,
+                        coachName = it.coachName,
+                        photoUrl = it.photoUrl,
+                        teamId = it.teamId,
+                        category = it.category,
+                        status = it.status,
+                        alreadyEnrolled = it.alreadyEnrolled
+                    )
                 }
             } catch (e: Exception) {
                 // Si el mensaje viniera null la pantalla no enseñaría el error.

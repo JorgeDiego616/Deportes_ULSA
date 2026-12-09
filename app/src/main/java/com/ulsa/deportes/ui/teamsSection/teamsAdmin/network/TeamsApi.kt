@@ -3,6 +3,7 @@ package com.ulsa.deportes.ui.teamsSection.teamsAdmin.network
 import android.content.Context
 import com.ulsa.deportes.ApiConfig
 import com.ulsa.deportes.ui.auth.data.SessionPreferences
+import com.ulsa.deportes.ui.teamsSection.enrollment.network.EnrollmentApi
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.AssignCoachRequest
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.Coach
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.DeleteTeamResponse
@@ -51,7 +52,13 @@ interface TeamsApi {
 /** Igual que QrApiClient: usa la dirección de ApiConfig y le pone mi token a cada llamada. */
 object TeamsApiClient {
 
-    fun create(context: Context): TeamsApi {
+    fun create(context: Context): TeamsApi = retrofit(context).create(TeamsApi::class.java)
+
+    /** La del detalle del equipo; usa la misma dirección y el mismo token. */
+    fun createEnrollment(context: Context): EnrollmentApi = retrofit(context).create(EnrollmentApi::class.java)
+
+    // Lo separé para no repetir esta configuración en las dos.
+    private fun retrofit(context: Context): Retrofit {
         val session = SessionPreferences(context.applicationContext)
 
         val client = OkHttpClient.Builder()
@@ -68,6 +75,5 @@ object TeamsApiClient {
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(TeamsApi::class.java)
     }
 }
