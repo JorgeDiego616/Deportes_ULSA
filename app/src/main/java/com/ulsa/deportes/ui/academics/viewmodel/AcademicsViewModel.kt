@@ -13,6 +13,9 @@ import com.ulsa.deportes.ui.academics.model.Plan
 import com.ulsa.deportes.ui.academics.model.PlanRequest
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.Student
+import com.ulsa.deportes.ui.academics.model.Subject
+import com.ulsa.deportes.ui.academics.model.SubjectLimit
+import com.ulsa.deportes.ui.academics.model.SubjectRequest
 import com.ulsa.deportes.ui.academics.network.AcademicApi
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.ApiErrorResponse
@@ -30,6 +33,8 @@ data class AcademicsUiState(
     val students: List<Student> = emptyList(),
     val plans: List<Plan> = emptyList(),
     val periods: List<Period> = emptyList(),
+    val subjects: List<Subject> = emptyList(), // el catálogo de materias
+    val limit: Int? = null, // materias por carrera en un periodo; null mientras no llega
     val isLoading: Boolean = false,
     val error: String? = null, // el mensaje que me manda el servidor
     @StringRes val errorRes: Int? = null, // uno mío, cuando el servidor no manda nada
@@ -85,12 +90,28 @@ class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
 
     // ---- Planes y periodos ----
 
-    // Las carreras también, para elegirlas en el formulario del plan.
+    // Las carreras, el catálogo y el límite también, para los formularios.
     fun openPlans() = execute {
         val plans = api.getPlans().sortedBy { it.name.lowercase() }
         val periods = api.getPeriods()
         val careers = api.getCareers().sortedBy { it.name.lowercase() }
-        _state.update { it.copy(plans = plans, periods = periods, careers = careers) }
+        val subjects = api.getSubjects().sortedBy { it.name.lowercase() }
+        val limit = api.getLimit().limit
+        _state.update {
+            it.copy(plans = plans, periods = periods, careers = careers, subjects = subjects, limit = limit)
+        }
+    }
+
+    // El back solo deja crear materias, no editarlas ni borrarlas.
+    fun createSubject(request: SubjectRequest, onSuccess: () -> Unit) = execute(onSuccess) {
+        val subject = api.createSubject(request)
+        _state.update { state -> state.copy(subjects = (state.subjects + subject).sortedBy { it.name.lowercase() }) }
+    }
+
+    // El servidor no deja bajarlo si una carrera ya lleva más materias que el nuevo límite.
+    fun saveLimit(limit: Int, onSuccess: () -> Unit) = execute(onSuccess) {
+        val saved = api.updateLimit(SubjectLimit(limit)).limit
+        _state.update { it.copy(limit = saved) }
     }
 
     // Sin id crea; con id edita. El servidor regresa el plan completo y lo pongo en la lista.

@@ -6,6 +6,9 @@ import com.ulsa.deportes.ui.academics.model.Period
 import com.ulsa.deportes.ui.academics.model.PeriodRequest
 import com.ulsa.deportes.ui.academics.model.Plan
 import com.ulsa.deportes.ui.academics.model.PlanRequest
+import com.ulsa.deportes.ui.academics.model.Subject
+import com.ulsa.deportes.ui.academics.model.SubjectLimit
+import com.ulsa.deportes.ui.academics.model.SubjectRequest
 import com.ulsa.deportes.ui.academics.viewmodel.AcademicsViewModel
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +42,24 @@ class PlansViewModelTest {
         override suspend fun getPlans() = plans.toList()
 
         override suspend fun getCareers() = careers
+
+        val subjects = mutableListOf(Subject("s1", "Physics", 8.0), Subject("s2", "Algebra", 6.0))
+        var limit = 6
+
+        override suspend fun getSubjects() = subjects.toList()
+
+        override suspend fun createSubject(request: SubjectRequest): Subject {
+            error?.let { throw it }
+            return Subject("s${subjects.size + 1}", request.name, request.credits).also { subjects += it }
+        }
+
+        override suspend fun getLimit() = SubjectLimit(limit)
+
+        override suspend fun updateLimit(request: SubjectLimit): SubjectLimit {
+            error?.let { throw it }
+            limit = request.limit
+            return SubjectLimit(limit)
+        }
 
         // Arma el plan como lo regresaría el servidor, con el periodo y las carreras completos.
         private fun build(id: String, request: PlanRequest, periodId: String) = Plan(
@@ -218,5 +239,54 @@ class PlansViewModelTest {
         viewModel.deletePlan("a")
 
         assertEquals(listOf("b"), viewModel.state.value.plans.map { it.planId })
+    }
+
+    @Test
+    fun `al abrir también trae el catálogo en orden y el límite`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+
+        viewModel.openPlans()
+
+        assertEquals(listOf("Algebra", "Physics"), viewModel.state.value.subjects.map { it.name })
+        assertEquals(6, viewModel.state.value.limit)
+    }
+
+    @Test
+    fun `crear una materia la pone en el catálogo en orden y cierra el formulario`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+        viewModel.openPlans()
+        var closed = false
+
+        viewModel.createSubject(SubjectRequest("Calculus", 4.5)) { closed = true }
+
+        assertTrue(closed)
+        assertEquals(listOf("Algebra", "Calculus", "Physics"), viewModel.state.value.subjects.map { it.name })
+    }
+
+    @Test
+    fun `cambiar el límite guarda el nuevo y cierra el diálogo`() {
+        val viewModel = AcademicsViewModel(FakeApi())
+        viewModel.openPlans()
+        var closed = false
+
+        viewModel.saveLimit(8) { closed = true }
+
+        assertTrue(closed)
+        assertEquals(8, viewModel.state.value.limit)
+    }
+
+    @Test
+    fun `si una carrera ya lleva más materias no baja el límite y sale el mensaje`() {
+        val api = FakeApi()
+        val viewModel = AcademicsViewModel(api)
+        viewModel.openPlans()
+        api.error = httpError(409, """{"error":{"code":"CONFLICT","message":"A career already has 6 subjects. Remove some before lowering the limit."}}""")
+        var closed = false
+
+        viewModel.saveLimit(3) { closed = true }
+
+        assertFalse(closed)
+        assertEquals(6, viewModel.state.value.limit)
+        assertEquals("A career already has 6 subjects. Remove some before lowering the limit.", viewModel.state.value.error)
     }
 }

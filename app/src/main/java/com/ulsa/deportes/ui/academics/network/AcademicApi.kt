@@ -10,6 +10,9 @@ import com.ulsa.deportes.ui.academics.model.Plan
 import com.ulsa.deportes.ui.academics.model.PlanRequest
 import com.ulsa.deportes.ui.academics.model.Schedule
 import com.ulsa.deportes.ui.academics.model.Student
+import com.ulsa.deportes.ui.academics.model.Subject
+import com.ulsa.deportes.ui.academics.model.SubjectLimit
+import com.ulsa.deportes.ui.academics.model.SubjectRequest
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.Career
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -49,6 +52,19 @@ interface AcademicApi {
     // Solo se borra si nada lo usa; si no, el servidor manda 409 con el motivo.
     @DELETE("periods/{id}")
     suspend fun deletePeriod(@Path("id") id: String): DeletePeriodResponse
+
+    // El catálogo de materias, del que se eligen las de cada plan.
+    @GET("subjects")
+    suspend fun getSubjects(): List<Subject>
+
+    @POST("subjects")
+    suspend fun createSubject(@Body request: SubjectRequest): Subject
+
+    @GET("subject-limit")
+    suspend fun getLimit(): SubjectLimit
+
+    @PUT("subject-limit")
+    suspend fun updateLimit(@Body request: SubjectLimit): SubjectLimit
 
     // Planes, cada uno con sus materias y clases.
     @GET("plans")

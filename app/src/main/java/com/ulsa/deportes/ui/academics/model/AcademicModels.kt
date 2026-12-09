@@ -48,6 +48,12 @@ data class DeletePeriodResponse(@SerializedName("period_id") val periodId: Strin
 /** Una materia del catálogo. subject_id es la materia; plan_subject_id es esa materia dentro de un plan. */
 data class Subject(@SerializedName("subject_id") val subjectId: String, val name: String, val credits: Double)
 
+// Lo que mando al crear una materia del catálogo. El back no deja editarlas ni borrarlas.
+data class SubjectRequest(val name: String, val credits: Double)
+
+// Cuántas materias puede llevar cada carrera en un periodo. Sirve para leerlo y para cambiarlo.
+data class SubjectLimit(val limit: Int)
+
 // Una clase de una materia del plan. DayOfWeek trae MONDAY, TUESDAY... igual que el servidor.
 data class ClassTime(
     val day: DayOfWeek,
