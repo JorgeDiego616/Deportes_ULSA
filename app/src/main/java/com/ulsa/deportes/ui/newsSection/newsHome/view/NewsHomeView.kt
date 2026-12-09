@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
+import com.ulsa.deportes.ui.components.AppImage
 import com.ulsa.deportes.R
 import com.ulsa.deportes.data.repository.SportsRepositoryImpl
 import com.ulsa.deportes.ui.components.SportCard
@@ -77,7 +77,7 @@ fun NewsHomeView(
                             contentPadding = 0.dp
                         ) {
                             Column {
-                                AsyncImage(
+                                AppImage(
                                     model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
                                         .data(noticia.image.takeIf { !it.isNullOrBlank() })
                                         .crossfade(true)

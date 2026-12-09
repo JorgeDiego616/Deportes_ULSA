@@ -58,7 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
+import com.ulsa.deportes.ui.components.AppImage
 import com.ulsa.deportes.R
 import com.ulsa.deportes.ui.auth.data.SessionPreferences
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.EnrollmentRequest
@@ -284,7 +284,7 @@ private fun TeamInfo(team: TeamResponse) {
                 .size(72.dp)
                 .border(2.dp, Blue.copy(alpha = 0.3f), CircleShape)
         ) {
-            AsyncImage(
+            AppImage(
                 model = team.photoUrl,
                 contentDescription = team.name,
                 modifier = Modifier

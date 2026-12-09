@@ -1,5 +1,7 @@
 package com.ulsa.deportes.data.repository
 
+import com.ulsa.deportes.BuildConfig
+import com.ulsa.deportes.R
 import com.ulsa.deportes.domain.repository.SportsRepository
 import com.ulsa.deportes.ui.homeSection.homeHome.model.*
 import com.ulsa.deportes.ui.homeSection.homeHome.network.HomeService
@@ -34,6 +36,10 @@ class SportsRepositoryImpl(
         }
     }
 
+    // Las fotos de prueba ahora están en res/drawable, así se ven aunque no haya internet.
+    // Las paso como dirección "android.resource" para que el campo siga siendo texto.
+    private fun localImage(resId: Int): String = "android.resource://${BuildConfig.APPLICATION_ID}/$resId"
+
     private fun getFallbackHomeData(): HomeData {
         return HomeData(
             scores = listOf(
@@ -64,7 +70,7 @@ class SportsRepositoryImpl(
                     title = "¡Victoria de los Linces! [Demostración]",
                     shortDescription = "Gran actuación del equipo representativo de fútbol en el torneo interuniversitario.",
                     content = "El equipo representativo de fútbol de la Universidad La Salle obtuvo una victoria clave este fin de semana en un encuentro disputado en el Estadio Principal. (Información de demostración por respaldo de servidor).",
-                    image = "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=800",
+                    image = localImage(R.drawable.demo_news_football),
                     author = "Deportes ULSA (Demo)",
                     publishedAt = "2026-03-03T10:00:00Z"
                 ),
@@ -73,7 +79,7 @@ class SportsRepositoryImpl(
                     title = "Nuevo horario de Gimnasio [Demostración]",
                     shortDescription = "Consulta los nuevos horarios de entrenamiento y acondicionamiento físico.",
                     content = "A partir de la próxima semana, el gimnasio universitario ampliará su horario matutino y vespertino. (Información de demostración por respaldo de servidor).",
-                    image = "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800",
+                    image = localImage(R.drawable.demo_news_gym),
                     author = "Coordinación Deportiva (Demo)",
                     publishedAt = "2026-03-02T08:00:00Z"
                 )
@@ -83,7 +89,7 @@ class SportsRepositoryImpl(
                     id = 1,
                     title = "Torneo Relámpago de Fútbol 7 [Demostración]",
                     sport = "Fútbol",
-                    image = "https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=800",
+                    image = localImage(R.drawable.demo_event_football),
                     startDate = "2026-03-15T09:00:00Z",
                     endDate = "2026-03-15T18:00:00Z",
                     venue = "Estadio La Salle",

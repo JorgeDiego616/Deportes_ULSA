@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
+import com.ulsa.deportes.ui.components.AppImage
 import com.ulsa.deportes.R
 import com.ulsa.deportes.data.repository.SportsRepositoryImpl
 import com.ulsa.deportes.ui.components.ErrorView
@@ -127,7 +127,7 @@ fun MatchDetailView(
                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                     modifier = Modifier.size(72.dp)
                                 ) {
-                                    AsyncImage(
+                                    AppImage(
                                         model = m.homeTeam.logo,
                                         contentDescription = m.homeTeam.name,
                                         modifier = Modifier.fillMaxSize().padding(8.dp).clip(CircleShape),
@@ -154,7 +154,7 @@ fun MatchDetailView(
                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                     modifier = Modifier.size(72.dp)
                                 ) {
-                                    AsyncImage(
+                                    AppImage(
                                         model = m.awayTeam.logo,
                                         contentDescription = m.awayTeam.name,
                                         modifier = Modifier.fillMaxSize().padding(8.dp).clip(CircleShape),
@@ -243,7 +243,7 @@ fun NewsDetailView(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                     ) {
-                        AsyncImage(
+                        AppImage(
                             model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
                                 .data(n.image.takeIf { !it.isNullOrBlank() })
                                 .crossfade(true)
@@ -343,7 +343,7 @@ fun EventDetailView(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                     ) {
-                        AsyncImage(
+                        AppImage(
                             model = ev.image,
                             contentDescription = ev.title,
                             contentScale = ContentScale.Crop,

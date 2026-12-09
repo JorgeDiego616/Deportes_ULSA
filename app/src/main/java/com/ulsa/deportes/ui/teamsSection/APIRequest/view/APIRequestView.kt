@@ -42,7 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
+import com.ulsa.deportes.ui.components.AppImage
 import com.ulsa.deportes.R
 import com.ulsa.deportes.ui.components.ErrorView
 import com.ulsa.deportes.ui.components.LoadingView
@@ -157,7 +157,7 @@ fun TeamCard(team: Team, onClick: () -> Unit = {}) {
                     .size(64.dp)
                     .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), CircleShape)
             ) {
-                AsyncImage(
+                AppImage(
                     model = team.photoUrl,
                     contentDescription = team.teamName,
                     modifier = Modifier
