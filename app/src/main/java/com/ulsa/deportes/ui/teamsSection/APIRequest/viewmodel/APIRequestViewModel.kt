@@ -1,15 +1,19 @@
 package com.ulsa.deportes.ui.teamsSection.APIRequest.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ulsa.deportes.ui.teamsSection.APIRequest.model.Team
-import com.ulsa.deportes.ui.teamsSection.APIRequest.network.RetrofitClient
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.network.TeamsApiClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class APIRequestViewModel : ViewModel(){
+// Lo cambié a AndroidViewModel porque necesito el contexto para leer mi token.
+class APIRequestViewModel(application: Application) : AndroidViewModel(application) {
+    private val api = TeamsApiClient.create(application)
+
     /**
      * MutableStateFlow privado que contiene la lista de estudiantes.
      * Solo el ViewModel puede modificarlo.
@@ -37,13 +41,6 @@ class APIRequestViewModel : ViewModel(){
     val error: StateFlow<String?> = _error.asStateFlow()
 
     /**
-     * Inicializa el ViewModel y dispara la carga de estudiantes automáticamente.
-     */
-    init {
-        fetchStudents()
-    }
-
-    /**
      * Realiza la petición HTTP para obtener la lista de estudiantes.
      *
      * Flujo de ejecución:
@@ -56,14 +53,19 @@ class APIRequestViewModel : ViewModel(){
      *
      * Se ejecuta en viewModelScope para respetar el ciclo de vida del Fragment/Activity.
      */
-    private fun fetchStudents() {
+    // Ya no la llamo en init: la pantalla la pide cada vez que se abre, para ver los equipos nuevos.
+    fun fetchStudents() {
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
             try {
-                _students.value = RetrofitClient.gistService.getTeams().teams
+                // Antes leía un archivo fijo de GitHub; ahora pido los equipos de mi servidor.
+                _students.value = api.getTeams().map {
+                    Team(teamName = it.name, sport = it.sport, coachName = it.coachName, photoUrl = it.photoUrl)
+                }
             } catch (e: Exception) {
-                _error.value = e.message
+                // Si el mensaje viniera null la pantalla no enseñaría el error.
+                _error.value = e.message ?: "Error"
             } finally {
                 _isLoading.value = false
             }

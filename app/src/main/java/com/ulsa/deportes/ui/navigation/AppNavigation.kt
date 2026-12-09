@@ -57,12 +57,15 @@ import com.ulsa.deportes.ui.qrSection.qrHome.view.RegistrationScreenView
 import com.ulsa.deportes.ui.qrSection.qrScan.view.ScanScreenView
 import com.ulsa.deportes.ui.details.view.*
 import com.ulsa.deportes.ui.teamsSection.APIRequest.view.ApiRequestView
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.view.TeamsAdminView
 import com.ulsa.deportes.ui.teamsSection.teamsHome.view.teamsHomeView
 
 /** Ruta interna (no es tab) para la pantalla de creación de QR. */
 private const val QR_ROUTE = "qr_screen"
 /** La misma pantalla, pero abierta para editar el evento que le mando. */
 private const val EDIT_EVENT_ROUTE = "qr_screen/{eventId}"
+/** Ruta de la pantalla para manejar equipos. */
+private const val TEAMS_ADMIN_ROUTE = "teams_admin"
 /** Ruta de la pantalla para escanear los pases. */
 private const val SCAN_ROUTE = "scan_qr"
 /** Ruta interna para la pantalla de registro a eventos. */
@@ -244,7 +247,15 @@ private fun TabsScaffold(
                     onNavigateToTeam = { teamName ->
                         navController.navigate("team_detail/${Uri.encode(teamName)}")
                     },
+                    onManageTeams = { navController.navigate(TEAMS_ADMIN_ROUTE) },
                     onNavigateToFirstApi = onNavigateToFirstApi
+                )
+            }
+            // Si mi sesión venció, cierro sesión para que me mande al login.
+            composable(TEAMS_ADMIN_ROUTE) {
+                TeamsAdminView(
+                    onBack = { navController.popBackStack() },
+                    onSessionExpired = onLogout
                 )
             }
             composable(AppRoute.HomeHome.route) {

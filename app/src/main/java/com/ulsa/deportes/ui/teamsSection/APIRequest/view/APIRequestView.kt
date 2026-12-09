@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -95,15 +96,22 @@ fun ApiRequestView(
 @Composable
 fun TeamsListContent(
     onTeamClick: (Team) -> Unit = {},
+    onManageTeams: (() -> Unit)? = null,
     viewModel: APIRequestViewModel = viewModel()
 ) {
+    LaunchedEffect(Unit) { viewModel.fetchStudents() }
+
     val students by viewModel.students.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
 
     when {
         isLoading -> LoadingView(message = stringResource(R.string.teams_loading))
-        error != null -> ErrorView(message = stringResource(R.string.teams_error_loading))
+        error != null -> ErrorView(
+            message = stringResource(R.string.teams_error_loading),
+            onRetry = { viewModel.fetchStudents() },
+            retryText = stringResource(R.string.scan_retry)
+        )
         else -> LazyColumn(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -112,7 +120,10 @@ fun TeamsListContent(
                 Spacer(modifier = Modifier.height(8.dp))
                 SportHeader(
                     title = stringResource(R.string.teams_header),
-                    subtitle = stringResource(R.string.teams_header_subtitle)
+                    subtitle = stringResource(R.string.teams_header_subtitle),
+                    // Solo lo ve quien puede manejar equipos.
+                    actionText = onManageTeams?.let { stringResource(R.string.teams_admin_title) },
+                    onActionClick = onManageTeams
                 )
             }
             items(students) { team ->
@@ -181,8 +192,8 @@ fun TeamCard(team: Team, onClick: () -> Unit = {}) {
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                // Entrenador
-                Row(
+                // Si el equipo no tiene entrenador, no enseño el renglón vacío.
+                if (team.coachName.isNotBlank()) Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(

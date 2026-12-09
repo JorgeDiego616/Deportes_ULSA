@@ -1,0 +1,61 @@
+package com.ulsa.deportes.ui.teamsSection.teamsAdmin.network
+
+import android.content.Context
+import com.ulsa.deportes.ApiConfig
+import com.ulsa.deportes.ui.auth.data.SessionPreferences
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.DeleteTeamResponse
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.MyPermissions
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamRequest
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.TeamResponse
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+/** Las llamadas de equipos que ya tiene mi servidor en Azure. */
+interface TeamsApi {
+    @GET("teams")
+    suspend fun getTeams(): List<TeamResponse>
+
+    @POST("teams")
+    suspend fun createTeam(@Body request: TeamRequest): TeamResponse
+
+    @PUT("teams/{id}")
+    suspend fun updateTeam(@Path("id") id: String, @Body request: TeamRequest): TeamResponse
+
+    @DELETE("teams/{id}")
+    suspend fun deleteTeam(@Path("id") id: String): DeleteTeamResponse
+
+    // No viene en mi token porque el ADMIN lo puede cambiar en cualquier momento.
+    @GET("my-permissions")
+    suspend fun getMyPermissions(): MyPermissions
+}
+
+/** Igual que QrApiClient: usa la dirección de ApiConfig y le pone mi token a cada llamada. */
+object TeamsApiClient {
+
+    fun create(context: Context): TeamsApi {
+        val session = SessionPreferences(context.applicationContext)
+
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val request = chain.request().newBuilder()
+                // Lo leo en cada llamada por si cambié de cuenta.
+                session.accessToken()?.let { request.addHeader("Authorization", "Bearer $it") }
+                chain.proceed(request.build())
+            }
+            .build()
+
+        return Retrofit.Builder()
+            .baseUrl(ApiConfig.gatewayUrl)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(TeamsApi::class.java)
+    }
+}
