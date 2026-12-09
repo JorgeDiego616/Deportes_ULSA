@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ArrowRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ulsa.deportes.R
+import com.ulsa.deportes.ui.auth.data.SessionPreferences
 import com.ulsa.deportes.ui.profileSection.profileHome.viewmodel.profileHomeViewModel
 import com.ulsa.deportes.ui.qrSection.qrHome.data.EventPreferences
 import com.ulsa.deportes.ui.qrSection.qrHome.data.QrPreferences
@@ -52,6 +54,7 @@ import com.ulsa.deportes.ui.qrSection.qrHome.model.getFormattedTimeRange
 fun profileHomeView(
     onLogout: () -> Unit = {},
     onNavigateToQr: () -> Unit = {},
+    onEditEvent: (EventResponse) -> Unit = {},
     onRegisterToEvent: (EventResponse) -> Unit = {},
     @Suppress("UNUSED_PARAMETER") homeViewModel: profileHomeViewModel = viewModel()
 ) {
@@ -59,6 +62,8 @@ fun profileHomeView(
     val lifecycleOwner = LocalLifecycleOwner.current
     val eventPreferences = remember { EventPreferences(context) }
     val qrPreferences = remember { QrPreferences(context) }
+    // Con esto sé si soy estudiante, para no enseñarle el botón de crear eventos.
+    val canCreateEvents = remember { SessionPreferences(context).canCreateEvents() }
     val eventListState = remember { mutableStateOf(eventPreferences.getEventList()) }
     val eventList by eventListState
 
@@ -152,6 +157,20 @@ fun profileHomeView(
                             }
                         }
 
+                        // Puse el lápiz aquí porque al tocar el evento solo me abre el registro.
+                        if (canCreateEvents) {
+                            IconButton(
+                                onClick = { onEditEvent(event) },
+                                modifier = Modifier.height(56.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = stringResource(R.string.common_edit),
+                                    tint = Color(0xFF1A73E8)
+                                )
+                            }
+                        }
+
                         // Botón de eliminar con icono de bote de basura
                         IconButton(
                             onClick = { eventToDelete = event },
@@ -170,20 +189,23 @@ fun profileHomeView(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        Button(
-            onClick = onNavigateToQr,
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF1A73E8),
-                contentColor = Color.White
-            )
-        ) {
-            Icon(imageVector = Icons.Filled.Event, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.profile_create_event), fontWeight = FontWeight.Bold)
-        }
+        // Antes el estudiante entraba y hasta el final le salía el error; ahora ni ve el botón.
+        if (canCreateEvents) {
+            Button(
+                onClick = onNavigateToQr,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF1A73E8),
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(imageVector = Icons.Filled.Event, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.profile_create_event), fontWeight = FontWeight.Bold)
+            }
 
-        Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         OutlinedButton(onClick = onLogout) {
             Icon(

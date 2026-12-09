@@ -8,6 +8,8 @@ import com.ulsa.deportes.R
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CapacityStatus
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrRequest
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrResponse
+import com.ulsa.deportes.ui.qrSection.qrHome.model.EventRequest
+import com.ulsa.deportes.ui.qrSection.qrHome.model.toQrResponse
 import com.ulsa.deportes.ui.qrSection.qrHome.network.QrApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -55,6 +57,51 @@ class QrViewModel(private val api: QrApi) : ViewModel() {
                 _state.value = errorForCode(e.code())
             } catch (e: Exception) {
                 _state.value = QrUiState.Error(R.string.error_creating_qr)
+            }
+        }
+    }
+
+    /** Crea el evento con su capacidad y su horario completos. */
+    fun createEvent(request: EventRequest) {
+        viewModelScope.launch {
+            _state.value = QrUiState.Loading
+            try {
+                val event = try {
+                    api.createEvent(request)
+                } catch (e: HttpException) {
+                    // 409 es que ya existe: sí se creó, pero se me fue el internet antes de la respuesta.
+                    if (e.code() != 409) throw e
+                    api.getEvent(request.eventId)
+                }
+                _state.value = QrUiState.Success(event.toQrResponse())
+            } catch (e: IOException) {
+                _state.value = QrUiState.Error(R.string.error_no_connection)
+            } catch (e: HttpException) {
+                _state.value = errorForCode(e.code())
+            } catch (e: Exception) {
+                _state.value = QrUiState.Error(R.string.error_creating_qr)
+            }
+        }
+    }
+
+    /** Edita un evento que ya existe. */
+    fun updateEvent(request: CreateQrRequest) {
+        viewModelScope.launch {
+            _state.value = QrUiState.Loading
+            try {
+                // El servidor solo le da el código del QR al dueño. Lo reviso antes, porque si otra
+                // persona manda la edición, el servidor la registra como asistente.
+                if (api.getEvent(request.eventId).qrToken.isBlank()) {
+                    _state.value = QrUiState.Error(R.string.error_event_not_owner)
+                    return@launch
+                }
+                _state.value = QrUiState.Success(api.createQr(request))
+            } catch (e: IOException) {
+                _state.value = QrUiState.Error(R.string.error_no_connection)
+            } catch (e: HttpException) {
+                _state.value = errorForCode(e.code())
+            } catch (e: Exception) {
+                _state.value = QrUiState.Error(R.string.qr_toast_update_error)
             }
         }
     }

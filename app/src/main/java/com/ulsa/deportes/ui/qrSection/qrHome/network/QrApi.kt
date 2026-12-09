@@ -4,6 +4,8 @@ import com.ulsa.deportes.ApiConfig
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CapacityStatus
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrRequest
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrResponse
+import com.ulsa.deportes.ui.qrSection.qrHome.model.EventRequest
+import com.ulsa.deportes.ui.qrSection.qrHome.model.EventResponse
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -21,6 +23,13 @@ import retrofit2.http.Path
 interface QrApi {
     @POST("qr")
     suspend fun createQr(@Body request: CreateQrRequest): CreateQrResponse
+
+    // Con esta ruta creo el evento, porque "qr" no me deja mandar la capacidad ni la hora de fin.
+    @POST("events")
+    suspend fun createEvent(@Body request: EventRequest): EventResponse
+
+    @GET("events/{eventId}")
+    suspend fun getEvent(@Path("eventId") eventId: String): EventResponse
 
     @GET("events/{eventId}/capacity")
     suspend fun getCapacity(@Path("eventId") eventId: String): CapacityStatus

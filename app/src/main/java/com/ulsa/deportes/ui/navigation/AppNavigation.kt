@@ -60,6 +60,8 @@ import com.ulsa.deportes.ui.teamsSection.teamsHome.view.teamsHomeView
 
 /** Ruta interna (no es tab) para la pantalla de creación de QR. */
 private const val QR_ROUTE = "qr_screen"
+/** La misma pantalla, pero abierta para editar el evento que le mando. */
+private const val EDIT_EVENT_ROUTE = "qr_screen/{eventId}"
 /** Ruta interna para la pantalla de registro a eventos. */
 private const val REGISTRATION_ROUTE = "registration_screen/{eventId}"
 /** Ruta para la pantalla de registro de usuario. */
@@ -259,6 +261,7 @@ private fun TabsScaffold(
                 profileHomeView(
                     onLogout = onLogout,
                     onNavigateToQr = { navController.navigate(QR_ROUTE) },
+                    onEditEvent = { event -> navController.navigate("qr_screen/${event.eventId}") },
                     onRegisterToEvent = { event ->
                         navController.navigate("registration_screen/${event.eventId}")
                     }
@@ -266,6 +269,16 @@ private fun TabsScaffold(
             }
             composable(QR_ROUTE) {
                 QrScreenView(onBack = { navController.popBackStack() })
+            }
+            // Cuando toco el lápiz en mi perfil, entro directo a editar ese evento.
+            composable(
+                route = EDIT_EVENT_ROUTE,
+                arguments = listOf(navArgument("eventId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                QrScreenView(
+                    eventIdToEdit = backStackEntry.arguments?.getString("eventId"),
+                    onBack = { navController.popBackStack() }
+                )
             }
             composable(
                 route = REGISTRATION_ROUTE,

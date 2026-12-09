@@ -4,6 +4,9 @@ import com.ulsa.deportes.ui.qrSection.qrHome.model.AccessRules
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CapacityStatus
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrRequest
 import com.ulsa.deportes.ui.qrSection.qrHome.model.CreateQrResponse
+import com.ulsa.deportes.ui.qrSection.qrHome.model.EventCategory
+import com.ulsa.deportes.ui.qrSection.qrHome.model.EventRequest
+import com.ulsa.deportes.ui.qrSection.qrHome.model.EventResponse
 import com.ulsa.deportes.ui.qrSection.qrHome.model.EventSummary
 import com.ulsa.deportes.ui.qrSection.qrHome.model.QrInfo
 import com.ulsa.deportes.ui.qrSection.qrHome.model.TicketInfo
@@ -51,6 +54,42 @@ class MockQrApi : QrApi {
             )
         )
     }
+
+    // Agregué estas dos para que los datos simulados sigan funcionando con las rutas nuevas.
+    override suspend fun createEvent(request: EventRequest): EventResponse {
+        delay(600)
+        return EventResponse(
+            eventId = request.eventId,
+            title = request.title,
+            category = request.category,
+            venue = request.venue,
+            date = request.date,
+            startTime = request.startTime,
+            endTime = request.endTime,
+            organizerName = request.organizerName,
+            organizerId = request.organizerId,
+            organizerFaculty = request.organizerFaculty,
+            capacity = request.capacity,
+            qrToken = "mock." + UUID.randomUUID().toString().replace("-", ""),
+            createdAt = java.time.Instant.now().toString()
+        )
+    }
+
+    override suspend fun getEvent(eventId: String): EventResponse =
+        createEvent(
+            EventRequest(
+                eventId = eventId,
+                title = "Clásico ULSA 2026",
+                category = EventCategory.DEPORTIVO,
+                venue = "Estadio La Salle",
+                date = "2026-12-31",
+                startTime = "18:00",
+                endTime = "20:00",
+                organizerName = "Jorge Chaparro",
+                organizerId = "14446",
+                organizerFaculty = "Ingeniería"
+            )
+        )
 
     override suspend fun getCapacity(eventId: String): CapacityStatus {
         delay(300)
