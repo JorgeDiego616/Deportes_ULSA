@@ -4,6 +4,7 @@ import android.content.Context
 import com.ulsa.deportes.ApiConfig
 import com.ulsa.deportes.ui.auth.data.SessionPreferences
 import com.ulsa.deportes.ui.teamsSection.enrollment.network.EnrollmentApi
+import com.ulsa.deportes.ui.users.network.UsersApi
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.AssignCoachRequest
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.Coach
 import com.ulsa.deportes.ui.teamsSection.teamsAdmin.model.DeleteTeamResponse
@@ -56,6 +57,9 @@ object TeamsApiClient {
 
     /** La del detalle del equipo; usa la misma dirección y el mismo token. */
     fun createEnrollment(context: Context): EnrollmentApi = retrofit(context).create(EnrollmentApi::class.java)
+
+    /** La de usuarios y permisos (solo ADMIN); también lleva mi token. */
+    fun createUsers(context: Context): UsersApi = retrofit(context).create(UsersApi::class.java)
 
     // Lo separé para no repetir esta configuración en las dos.
     private fun retrofit(context: Context): Retrofit {

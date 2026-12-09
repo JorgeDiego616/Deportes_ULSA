@@ -156,6 +156,20 @@
     <string name="teams_header">Representative Teams</string>
     <string name="teams_header_subtitle">ULSA sports delegations and teams</string>
     <string name="teams_coach">Coach: %1$s</string>
+    <!-- Textos de la pantalla Users (roles y permisos) -->
+    <string name="profile_users">Users</string>
+    <string name="users_title">Users</string>
+    <string name="users_search">Search by name or student ID</string>
+    <string name="users_role">Role</string>
+    <string name="users_all_roles">All roles</string>
+    <string name="users_you">%1$s (you)</string>
+    <string name="users_empty">No users found.</string>
+    <string name="users_sports">Sports</string>
+    <string name="users_academics">Academics</string>
+    <string name="users_no_permissions">No permissions</string>
+    <string name="users_admin_warning">An ADMIN can manage everything.</string>
+    <string name="users_relogin">%1$s will have to log in again.</string>
+
     <!-- Textos del detalle del equipo y de la inscripción -->
     <string name="team_detail_title">Team</string>
     <string name="team_spots_available">Spots available</string>

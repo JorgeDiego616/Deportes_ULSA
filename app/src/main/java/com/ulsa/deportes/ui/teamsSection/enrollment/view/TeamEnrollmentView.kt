@@ -22,10 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ulsa.deportes.ui.components.AppImage
 import com.ulsa.deportes.R
 import com.ulsa.deportes.ui.auth.data.SessionPreferences
+import com.ulsa.deportes.ui.components.OptionField
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.EnrollmentRequest
 import com.ulsa.deportes.ui.teamsSection.enrollment.model.EnrollmentResponse
 import com.ulsa.deportes.ui.teamsSection.enrollment.viewmodel.TeamDetailUiState
@@ -400,36 +398,6 @@ private fun EnrollmentForm(state: TeamDetailUiState, onSubmit: (EnrollmentReques
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(stringResource(R.string.team_enroll), fontWeight = FontWeight.Bold)
-    }
-}
-
-// Lista para elegir; la uso para la carrera y el semestre, igual que la categoría en Manage teams.
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun OptionField(label: String, value: String, options: List<String>, onPick: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .menuAnchor()
-                .fillMaxWidth()
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option) },
-                    onClick = {
-                        onPick(option)
-                        expanded = false
-                    }
-                )
-            }
-        }
     }
 }
 
