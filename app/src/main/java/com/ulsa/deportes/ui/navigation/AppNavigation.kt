@@ -45,9 +45,9 @@ import com.ulsa.deportes.ui.auth.view.RegisterScreenView
 import com.ulsa.deportes.ui.auth.viewmodel.LoginViewModel
 import com.ulsa.deportes.ui.auth.viewmodel.LogoutViewModel
 import com.ulsa.deportes.ui.auth.viewmodel.RegisterViewModel
-import com.ulsa.deportes.ui.homeSection.homeHome.view.HomeHomeview
-import com.ulsa.deportes.ui.matchesSection.matchesHome.view.matchesHomeView
-import com.ulsa.deportes.ui.newsSection.newsHome.view.NewsHomeView
+import com.ulsa.deportes.ui.homeSection.homeHome.view.HomeFeedView
+import com.ulsa.deportes.ui.matchesSection.matches.view.MatchesListView
+import com.ulsa.deportes.ui.newsSection.newsCards.view.NewsCardsView
 import com.ulsa.deportes.ui.onboarding.data.OnboardingPreferences
 import com.ulsa.deportes.ui.onboarding.view.OnboardingScreenView
 import com.ulsa.deportes.ui.onboarding.viewmodel.OnboardingViewModel
@@ -272,19 +272,13 @@ private fun TabsScaffold(
                     onSessionExpired = onLogout
                 )
             }
+            // Home con partidos y noticias reales, y el botón que abre mi horario.
             composable(AppRoute.HomeHome.route) {
-                HomeHomeview(
-                    onNavigateToMatch = { matchId -> navController.navigate("match_detail/$matchId") },
-                    onNavigateToNews = { newsId -> navController.navigate("news_detail/$newsId") },
-                    onNavigateToEvent = { eventId -> navController.navigate("event_detail/$eventId") }
-                )
+                HomeFeedView(onOpenSchedule = { navController.navigate(SCHEDULE_ROUTE) })
             }
-            composable(AppRoute.NewsSection.route) { NewsHomeView() }
-            composable(AppRoute.MatchesSection.route) {
-                matchesHomeView(
-                    onNavigateToMatch = { matchId -> navController.navigate("match_detail/$matchId") }
-                )
-            }
+            composable(AppRoute.NewsSection.route) { NewsCardsView(onSessionExpired = onLogout) }
+            // Partidos reales del servidor; si mi sesión venció me manda al login.
+            composable(AppRoute.MatchesSection.route) { MatchesListView(onSessionExpired = onLogout) }
             composable(AppRoute.ProfileSection.route) {
                 profileHomeView(
                     onLogout = onLogout,

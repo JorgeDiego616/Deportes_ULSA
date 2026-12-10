@@ -461,4 +461,78 @@
     <string name="error_qr_invalid_time">The event must end after it starts and can\'t be in the past.</string>
     <string name="error_event_not_owner">Only the person who created this event can edit it.</string>
     <string name="error_creating_qr">Error creating the QR</string>
+
+    <!-- Pestaña de partidos reales (/matches) -->
+    <string name="match_title">Matches</string>
+    <string name="match_subtitle">Follow every ULSA game, live.</string>
+    <string name="match_new">New match</string>
+    <string name="match_edit_title">Edit match</string>
+    <string name="match_empty">There are no matches yet.</string>
+    <string name="match_deleted_team">Deleted team</string>
+    <string name="match_edit">Edit</string>
+    <string name="match_finish">Finish match</string>
+    <string name="match_correct_score">Correct score</string>
+    <string name="match_delete">Delete</string>
+    <string name="match_delete_title">Delete match?</string>
+    <string name="match_delete_text">%1$s vs %2$s will be removed for everyone.</string>
+    <string name="match_cancel">Cancel</string>
+    <string name="match_ok">OK</string>
+    <string name="match_save">Save</string>
+    <string name="match_saving">Saving...</string>
+    <string name="match_status_upcoming">Upcoming</string>
+    <string name="match_status_live">Live</string>
+    <string name="match_status_finished">Finished</string>
+    <string name="match_category_men">Men</string>
+    <string name="match_category_women">Women</string>
+    <string name="match_category_mixed">Mixed</string>
+    <string name="match_vs">vs</string>
+    <string name="match_score">%1$d - %2$d</string>
+    <string name="match_starts">Starts: %1$s</string>
+    <string name="match_finished_at">Finished: %1$s</string>
+    <string name="match_home_team">Home team</string>
+    <string name="match_away_team">Away team</string>
+    <string name="match_no_other_teams">There are no other %1$s teams in that category.</string>
+    <string name="match_date">Date</string>
+    <string name="match_start_time">Start time</string>
+    <string name="match_future">Must be in the future.</string>
+    <string name="match_finish_note">The finish time will be now.</string>
+
+    <!-- Pestaña NEWS con tarjetas reales (/news-cards) -->
+    <string name="news_card_title">ULSA News</string>
+    <string name="news_card_subtitle">What\'s happening on campus right now.</string>
+    <string name="news_card_new">New card</string>
+    <string name="news_card_max">Maximum of %1$d cards</string>
+    <string name="news_card_empty">There are no news right now.</string>
+    <string name="news_card_ok">OK</string>
+    <string name="news_card_edit">Edit</string>
+    <string name="news_card_delete">Delete</string>
+    <string name="news_card_cancel">Cancel</string>
+    <string name="news_card_save">Save</string>
+    <string name="news_card_saving">Saving...</string>
+    <string name="news_card_delete_title">Delete card?</string>
+    <string name="news_card_delete_text">\"%1$s\" will be removed for everyone.</string>
+    <string name="news_card_expires_in">Expires in %1$d h</string>
+    <string name="news_card_expires_soon">Expires in less than 1 h</string>
+    <string name="news_card_new_title">New news card</string>
+    <string name="news_card_edit_title">Edit news card</string>
+    <string name="news_card_field_title">Title</string>
+    <string name="news_card_field_description">Description</string>
+    <string name="news_card_field_color">Color</string>
+    <string name="news_card_field_duration">Duration</string>
+    <string name="news_card_field_image">Image URL (optional)</string>
+    <string name="news_card_one_day">1 day</string>
+    <string name="news_card_days">%1$d days</string>
+    <string name="news_card_duration_note">The duration counts from when the card was created.</string>
+    <string name="news_card_title_error">Between 3 and 60 characters.</string>
+    <string name="news_card_description_error">Between 10 and 300 characters.</string>
+    <string name="news_card_image_error">Must start with http:// or https://.</string>
+
+    <!-- Pestaña Home con datos reales -->
+    <string name="home_feed_title">ULSA Sports</string>
+    <string name="home_feed_subtitle">Today\'s games and campus news.</string>
+    <string name="home_feed_matches">Matches</string>
+    <string name="home_feed_news">News</string>
+    <string name="home_feed_loading">Loading...</string>
+    <string name="home_feed_retry">Couldn\'t load everything. Retry</string>
+    <string name="home_feed_schedule">My schedule</string>
 </resources>
