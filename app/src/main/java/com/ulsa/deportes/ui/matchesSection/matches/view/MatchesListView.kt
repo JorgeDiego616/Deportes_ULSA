@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +39,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -95,6 +96,7 @@ import java.time.format.DateTimeFormatter
 
 private val LIVE_RED = Color(0xFFC62828)
 private val UPCOMING_BLUE = Color(0xFF1565C0)
+private val FAB_BLUE = Color(0xFF1A73E8)
 private val FINISHED_BLACK = Color(0xFF212121)
 private val SHOW_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
 
@@ -128,13 +130,18 @@ fun MatchesListView(onSessionExpired: () -> Unit) {
     val errorText = state.error ?: state.errorRes?.let { stringResource(it) }
 
     Scaffold(
+        // Sin insets propios: la barra de abajo ya la acomoda el Scaffold de las pestañas.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             if (isManager) {
-                ExtendedFloatingActionButton(
+                // El mismo botón redondo y azul que en Teams, para que se vea igual en toda la app.
+                FloatingActionButton(
                     onClick = { viewModel.loadTeams(); creating = true },
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text(stringResource(R.string.match_new)) }
-                )
+                    containerColor = FAB_BLUE,
+                    contentColor = Color.White
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.match_new))
+                }
             }
         }
     ) { padding ->

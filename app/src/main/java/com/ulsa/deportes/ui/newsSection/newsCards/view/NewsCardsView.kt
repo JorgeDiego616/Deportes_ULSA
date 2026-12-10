@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +74,8 @@ import com.ulsa.deportes.ui.teamsSection.teamsAdmin.view.rememberMyPermissions
 import java.time.Duration
 import java.time.Instant
 
+private val FAB_BLUE = Color(0xFF1A73E8)
+
 @Composable
 fun NewsCardsView(onSessionExpired: () -> Unit) {
     val context = LocalContext.current
@@ -94,17 +97,18 @@ fun NewsCardsView(onSessionExpired: () -> Unit) {
     val errorText = state.error ?: state.errorRes?.let { stringResource(it) }
 
     Scaffold(
+        // Sin insets propios: la barra de abajo ya la acomoda el Scaffold de las pestañas.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             if (canCreate) {
-                ExtendedFloatingActionButton(
+                // El mismo botón redondo y azul que en Teams; con 10 tarjetas se pone gris y no abre nada.
+                FloatingActionButton(
                     onClick = { if (!isFull) creating = true },
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = {
-                        Text(if (isFull) stringResource(R.string.news_card_max, MAX_NEWS_CARDS) else stringResource(R.string.news_card_new))
-                    },
-                    containerColor = if (isFull) MaterialTheme.colorScheme.surfaceVariant
-                                     else MaterialTheme.colorScheme.primaryContainer
-                )
+                    containerColor = if (isFull) MaterialTheme.colorScheme.surfaceVariant else FAB_BLUE,
+                    contentColor = if (isFull) MaterialTheme.colorScheme.onSurfaceVariant else Color.White
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.news_card_new))
+                }
             }
         }
     ) { padding ->
@@ -119,6 +123,13 @@ fun NewsCardsView(onSessionExpired: () -> Unit) {
                 stringResource(R.string.news_card_subtitle), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            // El aviso del máximo lo pongo aquí porque el botón redondo no tiene espacio para texto.
+            if (canCreate && isFull) {
+                Text(
+                    stringResource(R.string.news_card_max, MAX_NEWS_CARDS), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             Spacer(Modifier.height(16.dp))
 
             when {
