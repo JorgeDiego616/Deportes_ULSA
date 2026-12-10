@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -55,6 +56,9 @@ fun HomeFeedView(onOpenSchedule: () -> Unit) {
         factory = HomeFeedViewModel.Factory(TeamsApiClient.createMatches(context), TeamsApiClient.createNewsCards(context))
     )
     val state by viewModel.state.collectAsState()
+    // El ViewModel sigue vivo al cambiar de pestaña, así que recargo cada vez que vuelvo a Home;
+    // mientras carga sigo enseñando lo que ya tenía para que no parpadee.
+    LaunchedEffect(Unit) { viewModel.load() }
     // La misma hora que usa la pestaña de partidos: con ella cambia Upcoming a Live y se quitan las noticias vencidas.
     val now = rememberNowEvery30s()
     val activeNews = state.news.filter { it.isActiveAt(now) }

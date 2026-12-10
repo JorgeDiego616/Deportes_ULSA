@@ -26,7 +26,7 @@ class HomeFeedViewModel(private val matchesApi: MatchesApi, private val newsApi:
     private val _state = MutableStateFlow(HomeFeedState())
     val state: StateFlow<HomeFeedState> = _state.asStateFlow()
 
-    init { load() }
+    // No cargo en init: la vista me llama cada vez que entro a Home, así salen los partidos y noticias recién creados.
 
     fun load() = viewModelScope.launch {
         _state.value = _state.value.copy(isLoading = true, hasError = false)

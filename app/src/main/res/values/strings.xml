@@ -501,7 +501,7 @@
     <string name="news_card_title">ULSA News</string>
     <string name="news_card_subtitle">What\'s happening on campus right now.</string>
     <string name="news_card_new">New card</string>
-    <string name="news_card_max">Maximum of %1$d cards</string>
+    <string name="news_card_max">Maximum of %1$d cards. Delete one or wait for one to expire.</string>
     <string name="news_card_empty">There are no news right now.</string>
     <string name="news_card_ok">OK</string>
     <string name="news_card_edit">Edit</string>
